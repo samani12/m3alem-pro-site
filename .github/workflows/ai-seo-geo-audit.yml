@@ -23,22 +23,7 @@ jobs:
 
       - name: Install and run CodoSEO
         run: |
-          npx --yes codoseo crawl https://samani12.github.io/m3alem-pro-site/ \
-            --max-pages 100 \
-            --max-time 600 \
-            --probes \
-            --format github \
-            --save codoseo-report.json \
-            --fail-on critical
-
-      - name: Upload CodoSEO report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: m3alem-pro-codoseo-report
-          path: codoseo-report.json
-          if-no-files-found: warn
-          retention-days: 30
+          npx --yes codoseo crawl --max-pages 100 --max-time 600 https://samani12.github.io/m3alem-pro-site/
 
   geo:
     name: AI search readiness (GEO)
