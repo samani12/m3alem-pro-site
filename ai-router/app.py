@@ -27,15 +27,24 @@ class ChatResponse(BaseModel):
     answer: str
 
 def choose_provider(task: str) -> str:
-    # Prefer free/locally hosted options. Claude API is optional and normally paid.
-    if OLLAMA_MODEL:
-        return "ollama"
-    if OPENROUTER_KEY and OPENROUTER_MODEL:
-        return "openrouter"
-    if NVIDIA_KEY and NVIDIA_MODEL:
-        return "nvidia"
-    if ANTHROPIC_KEY and ANTHROPIC_MODEL:
-        return "anthropic"
+    # Task-aware routing with free-first fallbacks.
+    task = (task or "general").lower()
+    preferences = {
+        "code": ["openrouter", "nvidia", "ollama", "anthropic"],
+        "reasoning": ["nvidia", "openrouter", "ollama", "anthropic"],
+        "writing": ["openrouter", "anthropic", "ollama", "nvidia"],
+        "research": ["openrouter", "nvidia", "ollama", "anthropic"],
+        "general": ["openrouter", "ollama", "nvidia", "anthropic"],
+    }
+    available = {
+        "ollama": bool(OLLAMA_MODEL),
+        "openrouter": bool(OPENROUTER_KEY and OPENROUTER_MODEL),
+        "nvidia": bool(NVIDIA_KEY and NVIDIA_MODEL),
+        "anthropic": bool(ANTHROPIC_KEY and ANTHROPIC_MODEL),
+    }
+    for candidate in preferences.get(task, preferences["general"]):
+        if available[candidate]:
+            return candidate
     raise HTTPException(
         status_code=503,
         detail="No model configured. Add a local Ollama model or a provider API key and model ID."
