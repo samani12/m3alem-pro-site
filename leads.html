@@ -499,7 +499,7 @@
             </div>
             <div class="meta">
               <div>📞 <span dir="ltr">${escapeHtml(l.phone)}</span> ${l.isMobile ? '(Mobile/WhatsApp possible)' : '(Fixe)'}</div>
-              <div>🔗 <a href="${escapeHtml(/^https?:\\/\\//i.test(l.source || '') ? l.source : '#')}" target="_blank" rel="noopener">المصدر / Google Maps</a></div>
+                            <div>🔗 <a href="${escapeHtml(/^https?:\/\//i.test(l.source || '') ? l.source : '#')}" target="_blank" rel="noopener">المصدر / Google Maps</a></div>
             </div>
             <div class="service-tag">${escapeHtml(l.service)}</div>
             <div class="msg-preview">${escapeHtml(msg)}</div>
