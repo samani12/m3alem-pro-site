@@ -161,7 +161,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
 .m3-authbar{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin:0 auto 12px;max-width:1180px;color:#cbd5e1;font-size:13px}
 .m3-authbar button{background:#334155;color:#fff;border:1px solid #64748b;padding:7px 12px;border-radius:8px}
 </style>
-<div id="m3-login"><div class="panel"><div style="font-size:34px">🔐</div><h2>M3ALEM-PRO • Espace privé</h2><p>دخل البريد الإلكتروني وكلمة السر ديال حساب المالك.</p><input id="m3-email" type="email" value="karimsoftnets1@gmail.com" autocomplete="username" placeholder="البريد الإلكتروني" style="box-sizing:border-box;width:100%;padding:13px;margin:6px 0;border-radius:9px;border:1px solid #64748b;background:#0b192c;color:white"><input id="m3-password" type="password" autocomplete="current-password" placeholder="كلمة السر" style="box-sizing:border-box;width:100%;padding:13px;margin:6px 0 12px;border-radius:9px;border:1px solid #64748b;background:#0b192c;color:white"><button id="m3-email-login">دخول آمن</button><button id="m3-reset-password" style="margin-right:8px;background:#334155;color:white">نسيت كلمة السر؟</button><small id="m3-auth-message">الدخول مسموح فقط للحساب المالك والبريد الموثّق.</small></div></div>
+<div id="m3-login"><div class="panel"><div style="font-size:34px">🔐</div><h2>M3ALEM-PRO • Espace privé</h2><p>دخل البريد الإلكتروني وكلمة السر ديال حساب المالك.</p><input id="m3-email" type="email" value="karimsoftnets1@gmail.com" autocomplete="username" placeholder="البريد الإلكتروني" style="box-sizing:border-box;width:100%;padding:13px;margin:6px 0;border-radius:9px;border:1px solid #64748b;background:#0b192c;color:white"><input id="m3-password" type="password" autocomplete="current-password" placeholder="كلمة السر" style="box-sizing:border-box;width:100%;padding:13px;margin:6px 0 12px;border-radius:9px;border:1px solid #64748b;background:#0b192c;color:white"><button id="m3-email-login">دخول آمن</button><button id="m3-reset-password" style="margin:8px;background:#334155;color:white">إنشاء / تغيير كلمة السر</button><button id="m3-resend-verification" style="display:none;margin:8px;background:#334155;color:white">إعادة إرسال رسالة التفعيل</button><button id="m3-check-verification" style="display:none;margin:8px;background:#334155;color:white">فعّلت البريد — تحقق الآن</button><small id="m3-auth-message" role="status" aria-live="polite">الدخول مسموح فقط لحساب المالك والبريد الموثّق.</small></div></div>
 <div class="m3-authbar"><span id="m3-user-email"></span><button id="m3-logout">تسجيل الخروج</button></div>
 
   <div class="container">
@@ -619,7 +619,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
   </script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signOut, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getAuth, onAuthStateChanged, signOut, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, setPersistence, browserLocalPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import { getFirestore, collection, getDocs, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     const firebaseConfig = {
       apiKey: "AIzaSyD2yuFIXVyhTMKtrXYOpkUO5AIhrzcyznw",
@@ -635,86 +635,183 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     const db = getFirestore(app);
     const login = document.getElementById("m3-login");
     const message = document.getElementById("m3-auth-message");
-    document.getElementById("m3-email-login").addEventListener("click", async () => {
+    const loginButton = document.getElementById("m3-email-login");
+    const resetButton = document.getElementById("m3-reset-password");
+    const resendButton = document.getElementById("m3-resend-verification");
+    const checkButton = document.getElementById("m3-check-verification");
+    let authBusy = false;
+    let appReady = false;
+
+    function setMessage(text) { message.textContent = text; }
+    function showLogin() {
+      document.body.classList.remove("m3-authenticated");
+      login.style.display = "flex";
+    }
+    async function ensurePersistence() {
+      try { await setPersistence(auth, browserLocalPersistence); }
+      catch (storageError) {
+        console.warn("Browser persistence unavailable; using in-memory auth.", storageError);
+        await setPersistence(auth, inMemoryPersistence);
+      }
+    }
+    function friendlyAuthError(e) {
+      const messages = {
+        "auth/invalid-credential":"البريد أو كلمة السر غير صحيحة. استعمل زر إنشاء / تغيير كلمة السر إذا ما عندكش كلمة سر.",
+        "auth/user-not-found":"ما كاينش حساب بهاد البريد فـ Firebase Authentication.",
+        "auth/wrong-password":"كلمة السر غير صحيحة. استعمل زر إنشاء / تغيير كلمة السر.",
+        "auth/too-many-requests":"محاولات كثيرة. تسنى شوية قبل إعادة المحاولة.",
+        "auth/invalid-email":"صيغة البريد الإلكتروني غير صحيحة.",
+        "auth/network-request-failed":"ما كاينش اتصال مستقر بالإنترنت. عاود المحاولة.",
+        "auth/operation-not-allowed":"خاص تفعيل Email/Password من Firebase Authentication > Sign-in method.",
+        "auth/unauthorized-domain":"الدومين الحالي ما مضافش فـ Firebase Authentication > Settings > Authorized domains."
+      };
+      return messages[e.code] || ("وقع خطأ (" + (e.code || "unknown") + "): " + (e.message || "تعذر إتمام العملية"));
+    }
+
+    loginButton.addEventListener("click", async () => {
+      if (authBusy) return;
       const email = document.getElementById("m3-email").value.trim().toLowerCase();
       const password = document.getElementById("m3-password").value;
-      if (!email || !password) { message.textContent = "دخل البريد الإلكتروني وكلمة السر."; return; }
-      message.textContent = "جاري التحقق من بيانات الدخول...";
+      if (email !== OWNER_EMAIL) { setMessage("استعمل بريد المالك المعتمد فقط."); return; }
+      if (!password) { setMessage("دخل كلمة السر، أو استعمل زر إنشاء / تغيير كلمة السر."); return; }
+      authBusy = true; loginButton.disabled = true;
+      setMessage("جاري تسجيل الدخول...");
       try {
-        const credential = await signInWithEmailAndPassword(auth,email,password);
+        await ensurePersistence();
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        await credential.user.reload();
         if (!credential.user.emailVerified) {
-          await sendEmailVerification(credential.user);
-          await signOut(auth);
-          message.textContent = "البريد غير موثّق. صيفطنا ليك رسالة التفعيل؛ فتح Gmail وأكد البريد ثم عاود الدخول.";
+          resendButton.style.display = "inline-block";
+          checkButton.style.display = "inline-block";
+          setMessage("الحساب صحيح ولكن البريد مازال غير مفعّل. افتح Gmail واضغط رابط التفعيل، ثم ارجع واضغط «فعّلت البريد — تحقق الآن».");
+        } else {
+          setMessage("تم التحقق من الحساب. جاري فتح لوحة العملاء...");
         }
       } catch(e) {
-        const friendly = {
-          "auth/invalid-credential":"البريد أو كلمة السر غير صحيحة.",
-          "auth/user-not-found":"الحساب غير موجود.",
-          "auth/wrong-password":"كلمة السر غير صحيحة.",
-          "auth/too-many-requests":"محاولات كثيرة. تسنى شوية وعاود.",
-          "auth/invalid-email":"صيغة البريد الإلكتروني غير صحيحة."
-        };
-        message.textContent = friendly[e.code] || ("تعذر الدخول: " + e.message);
+        setMessage(friendlyAuthError(e));
+      } finally {
+        authBusy = false; loginButton.disabled = false;
       }
     });
-    document.getElementById("m3-reset-password").addEventListener("click", async () => {
+
+    resetButton.addEventListener("click", async () => {
       const email = document.getElementById("m3-email").value.trim().toLowerCase();
-      if (!email) { message.textContent = "دخل البريد الإلكتروني أولاً."; return; }
+      if (email !== OWNER_EMAIL) { setMessage("دخل بريد المالك الصحيح أولاً."); return; }
+      resetButton.disabled = true;
       try {
-        await sendPasswordResetEmail(auth,email);
-        message.textContent = "رسلنا رابط تغيير كلمة السر إلى بريدك الإلكتروني.";
-      } catch(e) { message.textContent = "تعذر إرسال الرابط: " + e.message; }
+        await sendPasswordResetEmail(auth, email);
+        setMessage("رسلنا رابط إنشاء أو تغيير كلمة السر إلى Gmail. افتح الرسالة، أنشئ كلمة سر جديدة، ثم ارجع وسجّل الدخول.");
+      } catch(e) { setMessage(friendlyAuthError(e)); }
+      finally { resetButton.disabled = false; }
     });
-    document.getElementById("m3-logout").addEventListener("click", () => signOut(auth));
+
+    resendButton.addEventListener("click", async () => {
+      try {
+        const user = auth.currentUser;
+        if (!user) { setMessage("سجّل الدخول أولاً ثم أعد إرسال رسالة التفعيل."); return; }
+        await sendEmailVerification(user);
+        setMessage("عاودنا صيفطنا رسالة التفعيل. قلب حتى فـ Spam / Courrier indésirable.");
+      } catch(e) { setMessage(friendlyAuthError(e)); }
+    });
+
+    checkButton.addEventListener("click", async () => {
+      try {
+        const user = auth.currentUser;
+        if (!user) { setMessage("الجلسة سالات. سجّل الدخول من جديد بعد تفعيل البريد."); return; }
+        await user.reload();
+        if (!auth.currentUser.emailVerified) {
+          setMessage("مازال Firebase ما أكدش التفعيل. افتح رابط Gmail ثم عاود الضغط.");
+          return;
+        }
+        setMessage("تم تأكيد البريد. جاري فتح اللوحة...");
+        window.location.reload();
+      } catch(e) { setMessage(friendlyAuthError(e)); }
+    });
+
+    document.getElementById("m3-logout").addEventListener("click", async () => {
+      try { await signOut(auth); window.location.reload(); }
+      catch(e) { setMessage(friendlyAuthError(e)); }
+    });
+
     window.M3_FIRESTORE_LEADS = [];
     window.M3_SAVE_LEAD = async lead => {
       const u = auth.currentUser;
-      if (!u || (u.email || "").toLowerCase() !== OWNER_EMAIL || !u.emailVerified) throw new Error("الحساب غير مصرح به");
+      if (!u || (u.email || "").toLowerCase() !== OWNER_EMAIL || !u.emailVerified) throw new Error("الحساب غير مصرح به أو البريد غير موثّق.");
       await setDoc(doc(db,"leads",String(lead.id)),lead);
     };
+
     async function loadCloudLeads() {
       const snap = await getDocs(collection(db,"leads"));
       return snap.docs.map(d => ({...d.data(),id:d.id}));
     }
+
     async function migrateLegacyOnce() {
       const existing = await loadCloudLeads();
       if (existing.length) return existing;
-      message.textContent = "أول دخول: جاري نقل بيانات العملاء الحالية إلى Firestore...";
+      setMessage("أول دخول: جاري نقل بيانات العملاء الحالية إلى Firestore...");
       const legacy = await window.M3_GET_LEGACY_LEADS();
       const statuses = JSON.parse(localStorage.getItem("m3alem_lead_statuses") || "{}");
       const unique = new Map();
       const phones = new Set();
       for (const l of legacy) {
-        const phone = l.wa || String(l.phone || "").replace(/\D/g,"");
+        const phone = l.wa || String(l.phone || "").replace(/\\D/g,"");
         if (phone && !phones.has(phone)) {
           phones.add(phone);
           unique.set(String(l.id),{...l,status:statuses[l.id] || l.status || "new"});
         }
       }
-      const batch = writeBatch(db);
-      for (const lead of unique.values()) batch.set(doc(db,"leads",String(lead.id)),lead);
-      await batch.commit();
+      const leads = [...unique.values()];
+      for (let i = 0; i < leads.length; i += 450) {
+        const batch = writeBatch(db);
+        for (const lead of leads.slice(i, i + 450)) {
+          batch.set(doc(db,"leads",String(lead.id)),lead);
+        }
+        await batch.commit();
+      }
       return await loadCloudLeads();
     }
-    onAuthStateChanged(auth, async user => {
-      document.body.classList.remove("m3-authenticated");
-      login.style.display = "flex";
-      if (!user) { message.textContent = "سجّل الدخول بحساب Google المصرّح به."; return; }
-      if ((user.email || "").toLowerCase() !== OWNER_EMAIL || !user.emailVerified) {
-        message.textContent = "الحساب غير مصرح به أو البريد غير موثّق. استعمل حساب المالك.";
-        await signOut(auth); return;
-      }
+
+    async function enterApp(user) {
+      if (appReady) return;
+      appReady = true;
       try {
+        setMessage("تم الدخول. جاري تحميل بيانات العملاء...");
         window.M3_FIRESTORE_LEADS = await migrateLegacyOnce();
         document.getElementById("m3-user-email").textContent = user.email;
         document.body.classList.add("m3-authenticated");
         login.style.display = "none";
         window.M3_RENDER();
       } catch(e) {
-        message.textContent = "تعذر الاتصال بـ Firestore: " + e.message + " — تحقق من قواعد الأمان.";
+        appReady = false;
+        showLogin();
+        setMessage("تم تسجيل الدخول ولكن تعذر تحميل Firestore. " + friendlyAuthError(e) + " — راجع قواعد Firestore والدومين المصرح به.");
         await signOut(auth);
       }
+    }
+
+    onAuthStateChanged(auth, async user => {
+      appReady = false;
+      showLogin();
+      resendButton.style.display = "none";
+      checkButton.style.display = "none";
+      if (!user) {
+        setMessage("دخل ببريد المالك وكلمة السر. إذا ما عندكش كلمة سر، استعمل زر إنشاء / تغيير كلمة السر.");
+        return;
+      }
+      if ((user.email || "").toLowerCase() !== OWNER_EMAIL) {
+        setMessage("هذا الحساب غير مصرح به. استعمل بريد المالك.");
+        await signOut(auth);
+        return;
+      }
+      try { await user.reload(); }
+      catch(e) { setMessage("تعذر تحديث حالة الحساب: " + friendlyAuthError(e)); return; }
+      if (!auth.currentUser.emailVerified) {
+        resendButton.style.display = "inline-block";
+        checkButton.style.display = "inline-block";
+        setMessage("الحساب مسجل ولكن البريد غير مفعّل. افتح Gmail وأكد البريد، ثم اضغط «فعّلت البريد — تحقق الآن».");
+        return;
+      }
+      await enterApp(auth.currentUser);
     });
   </script>
 </body>
