@@ -161,7 +161,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
 .m3-authbar{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin:0 auto 12px;max-width:1180px;color:#cbd5e1;font-size:13px}
 .m3-authbar button{background:#334155;color:#fff;border:1px solid #64748b;padding:7px 12px;border-radius:8px}
 </style>
-<div id="m3-login"><div class="panel"><div style="font-size:34px">🔐</div><h2>M3ALEM-PRO • Espace privé</h2><p>سجّل الدخول بحساب Google المصرّح به باش تدخل لقاعدة بيانات العملاء.</p><button id="m3-google-login">متابعة باستعمال Google</button><small id="m3-auth-message">الدخول مسموح فقط للحساب المالك الموثّق.</small></div></div>
+<div id="m3-login"><div class="panel"><div style="font-size:34px">🔐</div><h2>M3ALEM-PRO • Espace privé</h2><p>دخل البريد الإلكتروني وكلمة السر ديال حساب المالك.</p><input id="m3-email" type="email" value="karimsoftnets1@gmail.com" autocomplete="username" placeholder="البريد الإلكتروني" style="box-sizing:border-box;width:100%;padding:13px;margin:6px 0;border-radius:9px;border:1px solid #64748b;background:#0b192c;color:white"><input id="m3-password" type="password" autocomplete="current-password" placeholder="كلمة السر" style="box-sizing:border-box;width:100%;padding:13px;margin:6px 0 12px;border-radius:9px;border:1px solid #64748b;background:#0b192c;color:white"><button id="m3-email-login">دخول آمن</button><button id="m3-reset-password" style="margin-right:8px;background:#334155;color:white">نسيت كلمة السر؟</button><small id="m3-auth-message">الدخول مسموح فقط للحساب المالك والبريد الموثّق.</small></div></div>
 <div class="m3-authbar"><span id="m3-user-email"></span><button id="m3-logout">تسجيل الخروج</button></div>
 
   <div class="container">
@@ -619,7 +619,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
   </script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getAuth, onAuthStateChanged, signOut, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import { getFirestore, collection, getDocs, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     const firebaseConfig = {
       apiKey: "AIzaSyD2yuFIXVyhTMKtrXYOpkUO5AIhrzcyznw",
@@ -633,14 +633,38 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({prompt:"select_account"});
     const login = document.getElementById("m3-login");
     const message = document.getElementById("m3-auth-message");
-    document.getElementById("m3-google-login").addEventListener("click", async () => {
-      message.textContent = "جاري فتح تسجيل الدخول...";
-      try { await signInWithPopup(auth, provider); }
-      catch(e) { message.textContent = "فشل تسجيل الدخول: " + e.message; }
+    document.getElementById("m3-email-login").addEventListener("click", async () => {
+      const email = document.getElementById("m3-email").value.trim().toLowerCase();
+      const password = document.getElementById("m3-password").value;
+      if (!email || !password) { message.textContent = "دخل البريد الإلكتروني وكلمة السر."; return; }
+      message.textContent = "جاري التحقق من بيانات الدخول...";
+      try {
+        const credential = await signInWithEmailAndPassword(auth,email,password);
+        if (!credential.user.emailVerified) {
+          await sendEmailVerification(credential.user);
+          await signOut(auth);
+          message.textContent = "البريد غير موثّق. صيفطنا ليك رسالة التفعيل؛ فتح Gmail وأكد البريد ثم عاود الدخول.";
+        }
+      } catch(e) {
+        const friendly = {
+          "auth/invalid-credential":"البريد أو كلمة السر غير صحيحة.",
+          "auth/user-not-found":"الحساب غير موجود.",
+          "auth/wrong-password":"كلمة السر غير صحيحة.",
+          "auth/too-many-requests":"محاولات كثيرة. تسنى شوية وعاود.",
+          "auth/invalid-email":"صيغة البريد الإلكتروني غير صحيحة."
+        };
+        message.textContent = friendly[e.code] || ("تعذر الدخول: " + e.message);
+      }
+    });
+    document.getElementById("m3-reset-password").addEventListener("click", async () => {
+      const email = document.getElementById("m3-email").value.trim().toLowerCase();
+      if (!email) { message.textContent = "دخل البريد الإلكتروني أولاً."; return; }
+      try {
+        await sendPasswordResetEmail(auth,email);
+        message.textContent = "رسلنا رابط تغيير كلمة السر إلى بريدك الإلكتروني.";
+      } catch(e) { message.textContent = "تعذر إرسال الرابط: " + e.message; }
     });
     document.getElementById("m3-logout").addEventListener("click", () => signOut(auth));
     window.M3_FIRESTORE_LEADS = [];
