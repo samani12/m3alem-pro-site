@@ -380,10 +380,38 @@
 
     let lang = 'darija';
     let filter = 'all';
+    let AUTO_LEADS = [];
 
     function getLeads() {
       const custom = JSON.parse(localStorage.getItem('m3alem_custom_leads') || '[]');
-      return [...INITIAL_LEADS, ...custom];
+      const all = [...INITIAL_LEADS, ...AUTO_LEADS, ...custom];
+      const seen = new Set();
+      return all.filter((lead) => {
+        const key = lead.wa || (lead.phone || '').replace(/\\D/g, '');
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    async function loadAutoLeads() {
+      try {
+        const response = await fetch('./leads.json?ts=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        AUTO_LEADS = Array.isArray(data) ? data : [];
+        render();
+      } catch (error) {
+        console.error('Could not load leads.json:', error);
+        document.getElementById('aiParseMsg').textContent =
+          '⚠️ تعذر تحميل العملاء الآليين. تأكد من نشر leads.json مع GitHub Pages.';
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[ch]);
     }
 
     function getStatuses() {
@@ -398,10 +426,22 @@
     }
 
     function buildMessage(lead) {
+      const categoryLabel = {
+        Conciergerie: 'الكونسييرجري وشقق Airbnb',
+        Riad: 'الرياضات والفنادق',
+        Restaurant: 'المطاعم والمقاهي',
+        Immobilier: 'شركات التسيير العقاري'
+      }[lead.category] || 'المؤسسات المهنية';
+      const categoryFr = {
+        Conciergerie: 'conciergeries et logements Airbnb',
+        Riad: 'riads et hôtels',
+        Restaurant: 'restaurants et cafés',
+        Immobilier: 'gestionnaires immobiliers'
+      }[lead.category] || 'établissements professionnels';
       if (lang === 'fr') {
-        return `Bonjour l'équipe ${lead.name},\n\nJe suis Karim de M3ALEM-PRO, technicien multiservices basé à Marrakech (climatisation, électricité, plomberie, chauffe-eau, électroménager et vidéosurveillance).\n\nNous proposons des interventions rapides 7j/7 ainsi que des contrats de maintenance mensuels adaptés aux ${lead.category === 'Conciergerie' ? 'conciergeries et logements Airbnb' : lead.category === 'Riad' ? 'riads et hôtels' : 'restaurants et locaux professionnels'} à Marrakech.\n\nSeriez-vous disponible pour en discuter brièvement ?\nWhatsApp : +212 632-280240\nSite : https://samani12.github.io/m3alem-pro-site/`;
+        return `Bonjour ${lead.name},\\n\\nJe me permets de vous contacter : je suis Karim de M3ALEM-PRO, prestataire de maintenance technique à Marrakech (climatisation, électricité, plomberie, chauffe-eau et électroménager).\\n\\nNous accompagnons les ${categoryFr} pour leurs besoins d'entretien et de dépannage, avec la possibilité d'étudier un suivi préventif selon les équipements du site.\\n\\nVotre établissement se trouve à ${lead.location || 'Marrakech'} ; seriez-vous la bonne personne à contacter pour les questions de maintenance ?\\n\\nMerci et bonne journée.\\nKarim — M3ALEM-PRO\\nWhatsApp : +212 632-280240\\nhttps://samani12.github.io/m3alem-pro-site/`;
       }
-      return `السلام عليكم فريق ${lead.name}،\n\nمعاكم كريم من M3ALEM-PRO فمراكش، مختص فالصيانة التقنية (كليماتيزور، ضو، بلومبري، شوفو، إلكتروميناجي وكاميرات المراقبة).\n\nكنقدمو تدخلات سريعة 7/7 وعقود صيانة شهرية خاصة بـ ${lead.category === 'Conciergerie' ? 'الكونسييرجري و Airbnb' : lead.category === 'Riad' ? 'الرياضات والوطيلات' : 'المطاعم والمحلات التجارية'} فمراكش.\n\nإلا احتاجيتو شي تدخل ولا بغيتو تفاصيل أكثر، مرحبا بيكم!\nWhatsApp: +212 632-280240\nhttps://samani12.github.io/m3alem-pro-site/`;
+      return `السلام عليكم، معاكم كريم من M3ALEM-PRO، كنقدم خدمات الصيانة التقنية بمراكش (الكليماتيزور، الكهرباء، السباكة، الشوفو والأجهزة المنزلية).\\n\\nكنعاونوا ${categoryLabel} فالصيانة والإصلاحات، وممكن ندرسو معاكم صيانة وقائية حسب التجهيزات ديال المؤسسة.\\n\\nشفت أن المؤسسة ديالكم كاينة فـ ${lead.location || 'مراكش'}، واش ممكن نتواصل مع الشخص المسؤول على الصيانة؟\\n\\nشكراً على وقتكم.\\nكريم — M3ALEM-PRO\\nWhatsApp: +212 632-280240\\nhttps://samani12.github.io/m3alem-pro-site/`;
     }
 
     function setLang(l) {
@@ -452,17 +492,17 @@
           <div class="card">
             <div class="card-top">
               <div>
-                <h3>${l.name}</h3>
-                <div class="cat">${l.category} • ${l.location}</div>
+                <h3>${escapeHtml(l.name)}</h3>
+                <div class="cat">${escapeHtml(l.category)} • ${escapeHtml(l.location)}</div>
               </div>
               <span class="badge ${l.priority === 'High' ? 'badge-high' : 'badge-med'}">${l.priority}</span>
             </div>
             <div class="meta">
-              <div>📞 <span dir="ltr">${l.phone}</span> ${l.isMobile ? '(Mobile/WA)' : '(Fixe)'}</div>
-              <div>🔗 <a href="${l.source}" target="_blank" rel="noopener">المصدر الرسمي</a></div>
+              <div>📞 <span dir="ltr">${escapeHtml(l.phone)}</span> ${l.isMobile ? '(Mobile/WhatsApp possible)' : '(Fixe)'}</div>
+              <div>🔗 <a href="${escapeHtml(/^https?:\\/\\//i.test(l.source || '') ? l.source : '#')}" target="_blank" rel="noopener">المصدر / Google Maps</a></div>
             </div>
-            <div class="service-tag">${l.service}</div>
-            <div class="msg-preview">${msg}</div>
+            <div class="service-tag">${escapeHtml(l.service)}</div>
+            <div class="msg-preview">${escapeHtml(msg)}</div>
             <div class="status-row">
               <span>الحالة:</span>
               <select onchange="setStatus('${l.id}', this.value)">
@@ -559,6 +599,7 @@
     }
 
     render();
+    loadAutoLeads();
   </script>
 </body>
 </html>
