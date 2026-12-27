@@ -27,9 +27,9 @@ jobs:
 
       - name: Commit updated leads.json if changed
         run: |
-          git diff --quiet leads.json && exit 0
           git config user.name "M3ALEM-PRO Bot"
           git config user.email "Karimsoftnets1@gmail.com"
           git add leads.json
+          git diff --cached --quiet && exit 0
           git commit -m "chore: update daily Marrakech leads"
           git push
