@@ -82,8 +82,7 @@ async function fetchFromSerpApi(queryObj) {
 
 async function main() {
   if (!SERPAPI_KEY) {
-    console.log("No SERPAPI_KEY secret configured yet. Skipping automated fetch.");
-    return;
+    throw new Error("Missing SERPAPI_KEY GitHub Actions secret.");
   }
   const dayIndex = new Date().getUTCDate() % QUERIES.length;
   const queryObj = QUERIES[dayIndex];
@@ -99,14 +98,13 @@ async function main() {
     return true;
   });
 
-  if (!added.length) {
-    console.log("No new unique leads found today.");
-    return;
+  const updated = added.length ? [...added, ...existing] : existing;
+  if (!fs.existsSync(LEADS_FILE) || added.length) {
+    fs.writeFileSync(LEADS_FILE, JSON.stringify(updated, null, 2) + "\n", "utf8");
   }
-
-  const updated = [...added, ...existing];
-  fs.writeFileSync(LEADS_FILE, JSON.stringify(updated, null, 2) + "\n", "utf8");
-  console.log(`Added ${added.length} new leads to leads.json (total: ${updated.length}).`);
+  console.log(added.length
+    ? `Added ${added.length} new leads to leads.json (total: ${updated.length}).`
+    : `No new unique leads found. leads.json remains at ${updated.length} leads.`);
 }
 
 main().catch((err) => {
