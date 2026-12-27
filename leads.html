@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M3ALEM-PRO | Lead Center Marrakech</title>
+  <style>
+    :root {
+      --navy: #0b192c;
+      --navy-2: #12263f;
+      --navy-3: #1b3656;
+      --gold: #d4a359;
+      --gold-light: #f0c987;
+      --text: #f4f6f9;
+      --muted: #9eb0c7;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --border: rgba(212, 163, 89, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { background: var(--navy); color: var(--text); min-height: 100vh; padding: 18px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding: 18px 22px; background: linear-gradient(135deg, var(--navy-2), #0f2239);
+      border: 1px solid var(--border); border-radius: 14px; margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 1.45rem; color: var(--gold-light); letter-spacing: 0.5px; }
+    .brand p { font-size: 0.88rem; color: var(--muted); margin-top: 4px; }
+    .lang-toggle { display: flex; gap: 6px; background: var(--navy); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .lang-toggle button {
+      background: transparent; color: var(--muted); border: none; padding: 7px 14px;
+      border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+    }
+    .lang-toggle button.active { background: var(--gold); color: var(--navy); }
+
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--navy-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat-card .label { font-size: 0.82rem; color: var(--muted); }
+    .stat-card .value { font-size: 1.65rem; font-weight: 700; color: var(--gold-light); margin-top: 4px; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-btn {
+      background: var(--navy-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 999px; cursor: pointer; font-size: 0.84rem;
+    }
+    .filter-btn.active { background: var(--gold); color: var(--navy); font-weight: 700; border-color: var(--gold); }
+    .search-box {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    }
+    input[type="text"], select, textarea {
+      background: var(--navy-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--gold); }
+
+    .btn-primary {
+      background: var(--gold); color: var(--navy); border: none; padding: 8px 14px;
+      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.86rem;
+    }
+    .btn-primary:hover { background: var(--gold-light); }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px;
+    }
+    .card {
+      background: var(--navy-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .card h3 { font-size: 1.05rem; color: #fff; }
+    .cat { font-size: 0.78rem; color: var(--gold-light); margin-top: 2px; }
+    .badge {
+      font-size: 0.74rem; padding: 3px 9px; border-radius: 999px; font-weight: 700; white-space: nowrap;
+    }
+    .badge-high { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-med { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+
+    .meta { font-size: 0.83rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+    .service-tag {
+      background: var(--navy-3); color: #e2e8f0; padding: 6px 10px; border-radius: 8px;
+      font-size: 0.8rem; border-right: 3px solid var(--gold);
+    }
+
+    .msg-preview {
+      background: var(--navy); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;
+      padding: 9px 10px; font-size: 0.8rem; color: #d6e0ec; line-height: 1.45;
+      max-height: 92px; overflow-y: auto; white-space: pre-wrap;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+    .wa-btn {
+      flex: 1; text-align: center; background: #16a34a; color: #fff; text-decoration: none;
+      padding: 8px 10px; border-radius: 8px; font-weight: 700; font-size: 0.84rem;
+    }
+    .wa-btn:hover { background: #15803d; }
+    .copy-btn {
+      background: var(--navy-3); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 11px; border-radius: 8px; cursor: pointer; font-size: 0.82rem;
+    }
+    .status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+    .status-row select { padding: 4px 8px; font-size: 0.8rem; }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--navy-2); border: 1px solid var(--gold); border-radius: 14px;
+      padding: 20px; width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal h2 { font-size: 1.15rem; color: var(--gold-light); margin-bottom: 4px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    .note {
+      margin-top: 18px; padding: 12px 16px; background: rgba(212,163,89,0.1);
+      border: 1px solid var(--border); border-radius: 10px; font-size: 0.82rem; color: #e6d5b8;
+    }
+    .ai-panel {
+      background: linear-gradient(135deg, #10243e, #0d1d33);
+      border: 1px solid var(--gold); border-radius: 14px; padding: 15px 18px; margin-bottom: 16px;
+    }
+    .ai-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .ai-panel-head h2 { font-size: 1.02rem; color: var(--gold-light); }
+    .ai-badge { font-size: 0.72rem; background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.35); padding: 2px 9px; border-radius: 999px; }
+    .ai-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .ai-chip {
+      background: var(--navy-3); color: #e2e8f0; border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 8px; font-size: 0.8rem; text-decoration: none; cursor: pointer;
+    }
+    .ai-chip:hover { border-color: var(--gold); color: var(--gold-light); }
+    .ai-paste { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+    .ai-paste textarea { flex: 1; min-width: 240px; min-height: 54px; resize: vertical; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>M3ALEM-PRO • Lead Center Marrakech</h1>
+        <p>زبائن حقيقيين وموثقين (Airbnb Conciergeries • Riads &amp; Booking • مطاعم ومقاهي)</p>
+      </div>
+      <div class="lang-toggle">
+        <button id="btn-darija" class="active" onclick="setLang('darija')">رسالة بالدارجة</button>
+        <button id="btn-fr" onclick="setLang('fr')">Message FR</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat-card"><div class="label">مجموع الزبائن (Leads)</div><div class="value" id="stat-total">0</div></div>
+      <div class="stat-card"><div class="label">أولوية عالية (High)</div><div class="value" id="stat-high">0</div></div>
+      <div class="stat-card"><div class="label">أرقام واتساب / موبايل</div><div class="value" id="stat-mobile">0</div></div>
+      <div class="stat-card"><div class="label">تم التواصل معهم</div><div class="value" id="stat-contacted">0</div></div>
+    </div>
+
+    <div class="ai-panel">
+      <div class="ai-panel-head">
+        <h2>🤖 M3ALEM-PRO Lead Bot (استخراج وبحث سريع)</h2>
+        <span class="ai-badge">جاهز للاستعمال</span>
+      </div>
+      <div class="ai-row">
+        <span style="font-size:0.8rem;color:var(--muted);">بحث مباشر فـ Google / Maps:</span>
+        <a class="ai-chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=conciergerie+airbnb+marrakech+whatsapp+OR+%2B212">🔍 Conciergeries Airbnb</a>
+        <a class="ai-chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=riad+marrakech+medina+whatsapp+%2B212">🔍 Riads &amp; Booking</a>
+        <a class="ai-chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=restaurant+cafe+gueliz+hivernage+marrakech+%2B212">🔍 مطاعم ومقاهي</a>
+        <a class="ai-chip" target="_blank" rel="noopener" href="https://www.google.com/maps/search/conciergerie+marrakech/">📍 Google Maps</a>
+      </div>
+      <div class="ai-paste">
+        <textarea id="aiPasteBox" placeholder="لصق هنا أي نص من Meta AI أو Google Maps فيه أسماء محلات وأرقام مغربية (06 / 07 / +212)... والبوت غادي يستخرج الأرقام ويصاوب أزرار wa.me أوتوماتيك!"></textarea>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <select id="aiPasteCat">
+            <option value="Conciergerie">Conciergerie / Airbnb</option>
+            <option value="Riad">Riad / Hôtel</option>
+            <option value="Restaurant">Restaurant / Café</option>
+            <option value="Immobilier">Immobilier / Gestion</option>
+          </select>
+          <button class="btn-primary" onclick="parseAndImport()">⚡ استخرج وزيد للجدول</button>
+        </div>
+      </div>
+      <div id="aiParseMsg" style="font-size:0.78rem;color:var(--gold-light);margin-top:6px;"></div>
+    </div>
+
+    <div class="controls">
+      <div class="filters">
+        <button class="filter-btn active" onclick="setFilter('all', this)">الكل</button>
+        <button class="filter-btn" onclick="setFilter('Conciergerie', this)">Airbnb &amp; Conciergeries</button>
+        <button class="filter-btn" onclick="setFilter('Riad', this)">Riads &amp; Hôtels</button>
+        <button class="filter-btn" onclick="setFilter('Restaurant', this)">مطاعم ومقاهي</button>
+        <button class="filter-btn" onclick="setFilter('Immobilier', this)">عقار وتسيير</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="قلب بالاسم ولا الحي..." oninput="render()" />
+        <button class="btn-primary" onclick="openModal()">+ زيد زبون جديد</button>
+      </div>
+    </div>
+
+    <div class="grid" id="leadsGrid"></div>
+
+    <div class="note">
+      <strong>ملاحظة مهنية:</strong> كل الأرقام والمواقع أسفله مأخوذة من صفحات عمومية موثقة بتاريخ 27 دجنبر 2026. استعمل زر <strong>WhatsApp (wa.me)</strong> باش تراجع الرسالة وتصيفطها بنفسك (بدون إرسال عشوائي جماعي). رقم M3ALEM-PRO المعتمد فالمسودات: <span dir="ltr">+212 632-280240</span> (بدّلو إلى بغيتي).
+    </div>
+  </div>
+
+  <div class="modal-bg" id="addModal">
+    <div class="modal">
+      <h2>زيد Prospect جديد</h2>
+      <input type="text" id="newName" placeholder="اسم المحل / الشركة" />
+      <select id="newCat">
+        <option value="Conciergerie">Conciergerie / Airbnb</option>
+        <option value="Riad">Riad / Hôtel</option>
+        <option value="Restaurant">Restaurant / Café</option>
+        <option value="Immobilier">Immobilier / Gestion</option>
+      </select>
+      <input type="text" id="newLocation" placeholder="الحي فمراكش (مثلاً: Guéliz, Medina...)" />
+      <input type="text" id="newPhone" placeholder="الهاتف / WhatsApp (+212...)" dir="ltr" />
+      <input type="text" id="newService" placeholder="الخدمة المقترحة (Clim, Plomberie, Contrat...)" />
+      <select id="newPriority">
+        <option value="High">High (أولوية عالية)</option>
+        <option value="Medium">Medium (متوسطة)</option>
+      </select>
+      <div class="modal-actions">
+        <button class="copy-btn" onclick="closeModal()">إلغاء</button>
+        <button class="btn-primary" onclick="addLead()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_LEADS = [
+      {
+        id: "all-in",
+        name: "ALL-IN CONCIERGERIE",
+        category: "Conciergerie",
+        location: "Marrakech",
+        phone: "+212 720 609 128",
+        wa: "212720609128",
+        isMobile: true,
+        source: "https://www.all-in-conciergerie.com/",
+        service: "Contrat maintenance Airbnb (Clim, Plomberie, Électricité, Serrure connectée)",
+        priority: "High"
+      },
+      {
+        id: "yo-maroc",
+        name: "Yo Maroc Conciergerie",
+        category: "Conciergerie",
+        location: "Marrakech",
+        phone: "+212 666 034 291",
+        wa: "212666034291",
+        isMobile: true,
+        source: "https://www.yomaroc.com/",
+        service: "Maintenance préventive & dépannage rapide 24/7 pour logements saisonniers",
+        priority: "High"
+      },
+      {
+        id: "dar-alhambra",
+        name: "Riad Dar Alhambra",
+        category: "Riad",
+        location: "Médina, Marrakech",
+        phone: "+212 663 532 570",
+        wa: "212663532570",
+        isMobile: true,
+        source: "https://daralhambra.com/fr/contact/",
+        service: "Climatisation, chauffe-eau, plomberie & électricité pour chambres riad",
+        priority: "High"
+      },
+      {
+        id: "riad-elisa",
+        name: "Riad Elisa & Spa",
+        category: "Riad",
+        location: "Laksour, Médina",
+        phone: "+212 666 958 415",
+        wa: "212666958415",
+        isMobile: true,
+        source: "https://www.riad-elisa.com/contact",
+        service: "Entretien Clim, chauffe-eau, spa/plomberie & dépannage 7j/7",
+        priority: "High"
+      },
+      {
+        id: "riad-explore",
+        name: "Riad Explore",
+        category: "Riad",
+        location: "Riad Zitoun Lakdim, Médina",
+        phone: "+212 668 689 158",
+        wa: "212668689158",
+        isMobile: true,
+        source: "https://www.riadexplore.com/contact",
+        service: "Maintenance multitechnique, climatisation & plomberie",
+        priority: "High"
+      },
+      {
+        id: "pensee",
+        name: "Pensée Café & Restaurant",
+        category: "Restaurant",
+        location: "Guéliz, Marrakech",
+        phone: "+212 663 308 977",
+        wa: "212663308977",
+        isMobile: true,
+        source: "https://penseemarrakech.com/contact/",
+        service: "Froid commercial, climatisation, électricité & plomberie cuisine",
+        priority: "High"
+      },
+      {
+        id: "lily-billy",
+        name: "Lily Billy — Coffee & Restaurant",
+        category: "Restaurant",
+        location: "Guéliz, Marrakech",
+        phone: "+212 657 092 589",
+        wa: "212657092589",
+        isMobile: true,
+        source: "https://lilybilly.ma/contact/",
+        service: "Maintenance clim, réfrigération & dépannage électrique",
+        priority: "High"
+      },
+      {
+        id: "stars-hotel",
+        name: "Stars Hotel & Spa",
+        category: "Riad",
+        location: "Guéliz, Marrakech",
+        phone: "+212 524 437 276",
+        wa: "",
+        isMobile: false,
+        source: "https://penseemarrakech.com/contact/",
+        service: "Contrat maintenance hôtel (Clim, thermique, plomberie, électricité)",
+        priority: "Medium"
+      },
+      {
+        id: "al-ksar",
+        name: "Riad Al Ksar & Spa",
+        category: "Riad",
+        location: "Hay Salam, Médina",
+        phone: "+212 524 381 212",
+        wa: "",
+        isMobile: false,
+        source: "https://www.alksar.com/en/contact-2/",
+        service: "Climatisation, chauffe-eau & entretien technique riad",
+        priority: "Medium"
+      },
+      {
+        id: "dar-nimbus",
+        name: "Riad Spa Dar Nimbus",
+        category: "Riad",
+        location: "Bab Taghzout, Médina",
+        phone: "+212 524 385 857",
+        wa: "",
+        isMobile: false,
+        source: "https://www.riaddarnimbus.com/contact",
+        service: "Maintenance clim, plomberie & électricité",
+        priority: "Medium"
+      },
+      {
+        id: "mluxury",
+        name: "MLuxury Immobilier Marrakech",
+        category: "Immobilier",
+        location: "Guéliz, Marrakech",
+        phone: "+212 524 436 911",
+        wa: "",
+        isMobile: false,
+        source: "https://mluxury.ma/contact/",
+        service: "Partenariat technique pour appartements et villas gérés",
+        priority: "Medium"
+      }
+    ];
+
+    let lang = 'darija';
+    let filter = 'all';
+
+    function getLeads() {
+      const custom = JSON.parse(localStorage.getItem('m3alem_custom_leads') || '[]');
+      return [...INITIAL_LEADS, ...custom];
+    }
+
+    function getStatuses() {
+      return JSON.parse(localStorage.getItem('m3alem_lead_statuses') || '{}');
+    }
+
+    function setStatus(id, status) {
+      const st = getStatuses();
+      st[id] = status;
+      localStorage.setItem('m3alem_lead_statuses', JSON.stringify(st));
+      updateStats();
+    }
+
+    function buildMessage(lead) {
+      if (lang === 'fr') {
+        return `Bonjour l'équipe ${lead.name},\n\nJe suis Karim de M3ALEM-PRO, technicien multiservices basé à Marrakech (climatisation, électricité, plomberie, chauffe-eau, électroménager et vidéosurveillance).\n\nNous proposons des interventions rapides 7j/7 ainsi que des contrats de maintenance mensuels adaptés aux ${lead.category === 'Conciergerie' ? 'conciergeries et logements Airbnb' : lead.category === 'Riad' ? 'riads et hôtels' : 'restaurants et locaux professionnels'} à Marrakech.\n\nSeriez-vous disponible pour en discuter brièvement ?\nWhatsApp : +212 632-280240\nSite : https://samani12.github.io/m3alem-pro-site/`;
+      }
+      return `السلام عليكم فريق ${lead.name}،\n\nمعاكم كريم من M3ALEM-PRO فمراكش، مختص فالصيانة التقنية (كليماتيزور، ضو، بلومبري، شوفو، إلكتروميناجي وكاميرات المراقبة).\n\nكنقدمو تدخلات سريعة 7/7 وعقود صيانة شهرية خاصة بـ ${lead.category === 'Conciergerie' ? 'الكونسييرجري و Airbnb' : lead.category === 'Riad' ? 'الرياضات والوطيلات' : 'المطاعم والمحلات التجارية'} فمراكش.\n\nإلا احتاجيتو شي تدخل ولا بغيتو تفاصيل أكثر، مرحبا بيكم!\nWhatsApp: +212 632-280240\nhttps://samani12.github.io/m3alem-pro-site/`;
+    }
+
+    function setLang(l) {
+      lang = l;
+      document.getElementById('btn-darija').classList.toggle('active', l === 'darija');
+      document.getElementById('btn-fr').classList.toggle('active', l === 'fr');
+      render();
+    }
+
+    function setFilter(f, btn) {
+      filter = f;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function copyMsg(id) {
+      const lead = getLeads().find(x => x.id === id);
+      if (!lead) return;
+      navigator.clipboard.writeText(buildMessage(lead));
+      alert('تم نسخ الرسالة!');
+    }
+
+    function updateStats() {
+      const leads = getLeads();
+      const statuses = getStatuses();
+      document.getElementById('stat-total').textContent = leads.length;
+      document.getElementById('stat-high').textContent = leads.filter(l => l.priority === 'High').length;
+      document.getElementById('stat-mobile').textContent = leads.filter(l => l.isMobile).length;
+      document.getElementById('stat-contacted').textContent = leads.filter(l => (statuses[l.id] || 'new') !== 'new').length;
+    }
+
+    function render() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const statuses = getStatuses();
+      const filtered = getLeads().filter(l => {
+        const matchCat = filter === 'all' || l.category === filter;
+        const matchQ = !q || l.name.toLowerCase().includes(q) || l.location.toLowerCase().includes(q) || l.service.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById('leadsGrid');
+      grid.innerHTML = filtered.map(l => {
+        const msg = buildMessage(l);
+        const st = statuses[l.id] || 'new';
+        const waHref = l.wa ? `https://wa.me/${l.wa}?text=${encodeURIComponent(msg)}` : '';
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <h3>${l.name}</h3>
+                <div class="cat">${l.category} • ${l.location}</div>
+              </div>
+              <span class="badge ${l.priority === 'High' ? 'badge-high' : 'badge-med'}">${l.priority}</span>
+            </div>
+            <div class="meta">
+              <div>📞 <span dir="ltr">${l.phone}</span> ${l.isMobile ? '(Mobile/WA)' : '(Fixe)'}</div>
+              <div>🔗 <a href="${l.source}" target="_blank" rel="noopener">المصدر الرسمي</a></div>
+            </div>
+            <div class="service-tag">${l.service}</div>
+            <div class="msg-preview">${msg}</div>
+            <div class="status-row">
+              <span>الحالة:</span>
+              <select onchange="setStatus('${l.id}', this.value)">
+                <option value="new" ${st==='new'?'selected':''}>جديد</option>
+                <option value="contacted" ${st==='contacted'?'selected':''}>تم التواصل</option>
+                <option value="interested" ${st==='interested'?'selected':''}>مهتم</option>
+                <option value="won" ${st==='won'?'selected':''}>عميل مؤكد</option>
+              </select>
+            </div>
+            <div class="actions">
+              ${l.wa ? `<a class="wa-btn" href="${waHref}" target="_blank" rel="noopener">إرسال WhatsApp</a>` : `<a class="wa-btn" style="background:#334155" href="tel:${l.phone.replace(/\s+/g,'')}">اتصال هاتفي</a>`}
+              <button class="copy-btn" onclick="copyMsg('${l.id}')">نسخ الرسالة</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      updateStats();
+    }
+
+    function openModal() { document.getElementById('addModal').classList.add('open'); }
+    function closeModal() { document.getElementById('addModal').classList.remove('open'); }
+    function addLead() {
+      const name = document.getElementById('newName').value.trim();
+      const phone = document.getElementById('newPhone').value.trim();
+      if (!name || !phone) { alert('دخل الاسم ورقم الهاتف على الأقل'); return; }
+      const digits = phone.replace(/\D/g, '');
+      const wa = digits.startsWith('2126') || digits.startsWith('2127') ? digits : (digits.startsWith('06') || digits.startsWith('07') ? '212' + digits.slice(1) : '');
+      const newLead = {
+        id: 'custom-' + Date.now(),
+        name,
+        category: document.getElementById('newCat').value,
+        location: document.getElementById('newLocation').value.trim() || 'Marrakech',
+        phone,
+        wa,
+        isMobile: Boolean(wa),
+        source: '#',
+        service: document.getElementById('newService').value.trim() || 'Maintenance technique',
+        priority: document.getElementById('newPriority').value
+      };
+      const custom = JSON.parse(localStorage.getItem('m3alem_custom_leads') || '[]');
+      custom.unshift(newLead);
+      localStorage.setItem('m3alem_custom_leads', JSON.stringify(custom));
+      closeModal();
+      render();
+    }
+
+    function parseAndImport() {
+      const text = document.getElementById('aiPasteBox').value.trim();
+      const cat = document.getElementById('aiPasteCat').value;
+      const msgEl = document.getElementById('aiParseMsg');
+      if (!text) {
+        msgEl.textContent = '⚠️ لصق نص فيه أرقام هواتف أو أسماء محلات أولاً.';
+        return;
+      }
+      const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const phoneRe = /(?:\+212|00212|0)[\s.\-]*(?:5|6|7)(?:[\s.\-]*\d){8}/g;
+      const existing = getLeads();
+      const existingPhones = new Set(existing.map(l => (l.wa || l.phone.replace(/\D/g, ''))));
+      const added = [];
+      lines.forEach((line, idx) => {
+        const matches = line.match(phoneRe);
+        if (!matches) return;
+        matches.forEach(rawPhone => {
+          const digits = rawPhone.replace(/\D/g, '');
+          const norm = digits.startsWith('00212') ? digits.slice(2) : (digits.startsWith('0') ? '212' + digits.slice(1) : digits);
+          if (existingPhones.has(norm)) return;
+          existingPhones.add(norm);
+          const isMobile = norm.startsWith('2126') || norm.startsWith('2127');
+          const cleanName = line.replace(rawPhone, '').replace(/[:\-–|•,]+/g, ' ').trim();
+          const name = cleanName.length >= 2 ? cleanName.slice(0, 60) : `Prospect ${cat} #${idx + 1}`;
+          added.push({
+            id: 'bot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name,
+            category: cat,
+            location: 'Marrakech',
+            phone: '+' + norm,
+            wa: isMobile ? norm : '',
+            isMobile,
+            source: '#',
+            service: 'Maintenance technique (Climatisation, Électricité, Plomberie, Contrat)',
+            priority: isMobile ? 'High' : 'Medium'
+          });
+        });
+      });
+      if (!added.length) {
+        msgEl.textContent = 'ما لقى البوت حتى رقم مغربي جديد فهاد النص.';
+        return;
+      }
+      const custom = JSON.parse(localStorage.getItem('m3alem_custom_leads') || '[]');
+      localStorage.setItem('m3alem_custom_leads', JSON.stringify([...added, ...custom]));
+      document.getElementById('aiPasteBox').value = '';
+      msgEl.textContent = `✅ تم استخراج وإضافة ${added.length} زبون جديد بنجاح مع أزرار WhatsApp!`;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
