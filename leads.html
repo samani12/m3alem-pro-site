@@ -151,6 +151,19 @@
   </style>
 </head>
 <body>
+<style>
+body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,body:not(.m3-authenticated) .m3-authbar{display:none!important}
+#m3-login{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#081525}
+#m3-login .panel{width:min(100%,440px);padding:28px;border:1px solid #d4a359;border-radius:18px;background:#12263f;text-align:center;color:#f4f6f9}
+#m3-login h2{color:#f0c987;margin-bottom:12px}#m3-login p{color:#b8c6d8;line-height:1.6;margin:10px 0 18px}
+#m3-login button{border:0;border-radius:10px;padding:12px 18px;font-weight:700;background:#d4a359;color:#0b192c;cursor:pointer}
+#m3-login small{display:block;color:#9eb0c7;margin-top:14px}
+.m3-authbar{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin:0 auto 12px;max-width:1180px;color:#cbd5e1;font-size:13px}
+.m3-authbar button{background:#334155;color:#fff;border:1px solid #64748b;padding:7px 12px;border-radius:8px}
+</style>
+<div id="m3-login"><div class="panel"><div style="font-size:34px">🔐</div><h2>M3ALEM-PRO • Espace privé</h2><p>سجّل الدخول بحساب Google المصرّح به باش تدخل لقاعدة بيانات العملاء.</p><button id="m3-google-login">متابعة باستعمال Google</button><small id="m3-auth-message">الدخول مسموح فقط للحساب المالك الموثّق.</small></div></div>
+<div class="m3-authbar"><span id="m3-user-email"></span><button id="m3-logout">تسجيل الخروج</button></div>
+
   <div class="container">
     <header>
       <div class="brand">
@@ -381,10 +394,14 @@
     let lang = 'darija';
     let filter = 'all';
     let AUTO_LEADS = [];
+    window.M3_GET_LEGACY_LEADS = async function () {
+      await loadAutoLeads();
+      const custom = JSON.parse(localStorage.getItem('m3alem_custom_leads') || '[]');
+      return [...INITIAL_LEADS, ...AUTO_LEADS, ...custom];
+    };
 
     function getLeads() {
-      const custom = JSON.parse(localStorage.getItem('m3alem_custom_leads') || '[]');
-      const all = [...INITIAL_LEADS, ...AUTO_LEADS, ...custom];
+      const all = Array.isArray(window.M3_FIRESTORE_LEADS) ? window.M3_FIRESTORE_LEADS : [];
       const seen = new Set();
       return all.filter((lead) => {
         const key = lead.wa || (lead.phone || '').replace(/\\D/g, '');
@@ -415,13 +432,14 @@
     }
 
     function getStatuses() {
-      return JSON.parse(localStorage.getItem('m3alem_lead_statuses') || '{}');
+      return Object.fromEntries(getLeads().map(l => [l.id, l.status || 'new']));
     }
 
     function setStatus(id, status) {
-      const st = getStatuses();
-      st[id] = status;
-      localStorage.setItem('m3alem_lead_statuses', JSON.stringify(st));
+      const lead = getLeads().find(l => l.id === id);
+      if (!lead) return;
+      lead.status = status;
+      window.M3_SAVE_LEAD(lead).then(updateStats).catch(e => alert('تعذر حفظ الحالة: ' + e.message));
       updateStats();
     }
 
@@ -542,11 +560,9 @@
         service: document.getElementById('newService').value.trim() || 'Maintenance technique',
         priority: document.getElementById('newPriority').value
       };
-      const custom = JSON.parse(localStorage.getItem('m3alem_custom_leads') || '[]');
-      custom.unshift(newLead);
-      localStorage.setItem('m3alem_custom_leads', JSON.stringify(custom));
-      closeModal();
-      render();
+      newLead.status = 'new';
+      window.M3_FIRESTORE_LEADS.unshift(newLead);
+      window.M3_SAVE_LEAD(newLead).then(() => { closeModal(); render(); }).catch(e => alert('تعذر حفظ العميل: ' + e.message));
     }
 
     function parseAndImport() {
@@ -591,15 +607,91 @@
         msgEl.textContent = 'ما لقى البوت حتى رقم مغربي جديد فهاد النص.';
         return;
       }
-      const custom = JSON.parse(localStorage.getItem('m3alem_custom_leads') || '[]');
-      localStorage.setItem('m3alem_custom_leads', JSON.stringify([...added, ...custom]));
-      document.getElementById('aiPasteBox').value = '';
-      msgEl.textContent = `✅ تم استخراج وإضافة ${added.length} زبون جديد بنجاح مع أزرار WhatsApp!`;
-      render();
+      added.forEach(l => { l.status = 'new'; window.M3_FIRESTORE_LEADS.unshift(l); });
+      Promise.all(added.map(l => window.M3_SAVE_LEAD(l))).then(() => {
+        document.getElementById('aiPasteBox').value = '';
+        msgEl.textContent = `✅ تم استخراج وإضافة ${added.length} زبون جديد وحفظهم بأمان!`;
+        render();
+      }).catch(e => { msgEl.textContent = 'تعذر حفظ بعض العملاء: ' + e.message; });
     }
 
-    render();
-    loadAutoLeads();
+    window.M3_RENDER = render;
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyD2yuFIXVyhTMKtrXYOpkUO5AIhrzcyznw",
+      authDomain: "gen-lang-client-0583328229.firebaseapp.com",
+      projectId: "gen-lang-client-0583328229",
+      storageBucket: "gen-lang-client-0583328229.firebasestorage.app",
+      messagingSenderId: "858632436279",
+      appId: "1:858632436279:web:38970325ac656941605db2"
+    };
+    const OWNER_EMAIL = "karimsoftnets1@gmail.com";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({prompt:"select_account"});
+    const login = document.getElementById("m3-login");
+    const message = document.getElementById("m3-auth-message");
+    document.getElementById("m3-google-login").addEventListener("click", async () => {
+      message.textContent = "جاري فتح تسجيل الدخول...";
+      try { await signInWithPopup(auth, provider); }
+      catch(e) { message.textContent = "فشل تسجيل الدخول: " + e.message; }
+    });
+    document.getElementById("m3-logout").addEventListener("click", () => signOut(auth));
+    window.M3_FIRESTORE_LEADS = [];
+    window.M3_SAVE_LEAD = async lead => {
+      const u = auth.currentUser;
+      if (!u || (u.email || "").toLowerCase() !== OWNER_EMAIL || !u.emailVerified) throw new Error("الحساب غير مصرح به");
+      await setDoc(doc(db,"leads",String(lead.id)),lead);
+    };
+    async function loadCloudLeads() {
+      const snap = await getDocs(collection(db,"leads"));
+      return snap.docs.map(d => ({...d.data(),id:d.id}));
+    }
+    async function migrateLegacyOnce() {
+      const existing = await loadCloudLeads();
+      if (existing.length) return existing;
+      message.textContent = "أول دخول: جاري نقل بيانات العملاء الحالية إلى Firestore...";
+      const legacy = await window.M3_GET_LEGACY_LEADS();
+      const statuses = JSON.parse(localStorage.getItem("m3alem_lead_statuses") || "{}");
+      const unique = new Map();
+      const phones = new Set();
+      for (const l of legacy) {
+        const phone = l.wa || String(l.phone || "").replace(/\D/g,"");
+        if (phone && !phones.has(phone)) {
+          phones.add(phone);
+          unique.set(String(l.id),{...l,status:statuses[l.id] || l.status || "new"});
+        }
+      }
+      const batch = writeBatch(db);
+      for (const lead of unique.values()) batch.set(doc(db,"leads",String(lead.id)),lead);
+      await batch.commit();
+      return await loadCloudLeads();
+    }
+    onAuthStateChanged(auth, async user => {
+      document.body.classList.remove("m3-authenticated");
+      login.style.display = "flex";
+      if (!user) { message.textContent = "سجّل الدخول بحساب Google المصرّح به."; return; }
+      if ((user.email || "").toLowerCase() !== OWNER_EMAIL || !user.emailVerified) {
+        message.textContent = "الحساب غير مصرح به أو البريد غير موثّق. استعمل حساب المالك.";
+        await signOut(auth); return;
+      }
+      try {
+        window.M3_FIRESTORE_LEADS = await migrateLegacyOnce();
+        document.getElementById("m3-user-email").textContent = user.email;
+        document.body.classList.add("m3-authenticated");
+        login.style.display = "none";
+        window.M3_RENDER();
+      } catch(e) {
+        message.textContent = "تعذر الاتصال بـ Firestore: " + e.message + " — تحقق من قواعد الأمان.";
+        await signOut(auth);
+      }
+    });
   </script>
 </body>
 </html>
