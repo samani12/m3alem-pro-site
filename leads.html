@@ -404,7 +404,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
       const all = Array.isArray(window.M3_FIRESTORE_LEADS) ? window.M3_FIRESTORE_LEADS : [];
       const seen = new Set();
       return all.filter((lead) => {
-        const key = lead.wa || (lead.phone || '').replace(/\\D/g, '');
+        const key = lead.wa || (lead.phone || '').replace(/\D/g, '');
         if (!key || seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -754,7 +754,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
       const unique = new Map();
       const phones = new Set();
       for (const l of legacy) {
-        const phone = l.wa || String(l.phone || "").replace(/\\D/g,"");
+        const phone = l.wa || String(l.phone || "").replace(/\D/g,"");
         if (phone && !phones.has(phone)) {
           phones.add(phone);
           unique.set(String(l.id),{...l,status:statuses[l.id] || l.status || "new"});
