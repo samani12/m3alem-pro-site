@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /leads.html
+Disallow: /command-center/
 
 Sitemap: https://samani12.github.io/m3alem-pro-site/sitemap.xml
