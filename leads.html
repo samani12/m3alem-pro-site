@@ -620,7 +620,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, signOut, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, setPersistence, browserLocalPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { initializeFirestore, collection, getDocs, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     const firebaseConfig = {
       apiKey: "AIzaSyD2yuFIXVyhTMKtrXYOpkUO5AIhrzcyznw",
       authDomain: "gen-lang-client-0583328229.firebaseapp.com",
@@ -632,7 +632,12 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     const OWNER_EMAIL = "karimsoftnets1@gmail.com";
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    // Auto-detect long-polling for mobile browsers and restrictive networks.
+    // This avoids Firestore WebChannel requests hanging on some mobile carriers/proxies.
+    const db = initializeFirestore(app, {
+      experimentalAutoDetectLongPolling: true,
+      useFetchStreams: false
+    });
     const login = document.getElementById("m3-login");
     const message = document.getElementById("m3-auth-message");
     const loginButton = document.getElementById("m3-email-login");
