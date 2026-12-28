@@ -870,18 +870,18 @@ https://samani12.github.io/m3alem-pro-site/`;
 
     async function migrateLegacyOnce() {
       const existing = await loadCloudLeads();
-      if (existing.length) return existing;
-      setMessage("أول دخول: جاري نقل بيانات العملاء الحالية إلى Firestore...");
+      const existingIds = new Set(existing.map(l => String(l.id)));
+      const existingPhones = new Set(existing.map(l => l.wa || String(l.phone || "").replace(/\D/g,"")));
+      setMessage("جاري دمج العملاء المحليين مع قاعدة البيانات السحابية دون حذف البيانات الموجودة...");
       const legacy = await window.M3_GET_LEGACY_LEADS();
       const statuses = JSON.parse(localStorage.getItem("m3alem_lead_statuses") || "{}");
       const unique = new Map();
-      const phones = new Set();
       for (const l of legacy) {
+        const id = String(l.id || "");
         const phone = l.wa || String(l.phone || "").replace(/\D/g,"");
-        if (phone && !phones.has(phone)) {
-          phones.add(phone);
-          unique.set(String(l.id),{...l,status:statuses[l.id] || l.status || "new"});
-        }
+        if (!id || existingIds.has(id) || unique.has(id) || !phone || existingPhones.has(phone)) continue;
+        unique.set(id,{...l,status:statuses[id] || l.status || "new"});
+        existingPhones.add(phone);
       }
       const leads = [...unique.values()];
       for (let i = 0; i < leads.length; i += 450) {
