@@ -46,13 +46,22 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "";
-          let credentials;
-          try {
-            credentials = JSON.parse(raw);
-          } catch {
-            console.error("FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON. Recreate the GitHub Actions secret using the complete service-account JSON file contents.");
+          function parseServiceAccountSecret(value) {
+            const candidates = [value.trim()];
+            try {
+              const decoded = Buffer.from(value.trim(), "base64").toString("utf8").trim();
+              if (decoded && decoded !== value.trim()) candidates.push(decoded);
+            } catch {}
+            for (const candidate of candidates) {
+              try {
+                const parsed = JSON.parse(candidate);
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+              } catch {}
+            }
+            console.error("FIREBASE_SERVICE_ACCOUNT_JSON must contain the complete service-account JSON file (raw JSON or base64-encoded JSON). The current secret is neither. Replace it with the full JSON file contents; do not paste only the private key.");
             process.exit(1);
           }
+          const credentials = parseServiceAccountSecret(raw);
           const missing = ["project_id", "client_email", "private_key"].filter(key => !credentials[key]);
           if (missing.length) {
             console.error("Firebase service-account JSON is missing required fields: " + missing.join(", "));
