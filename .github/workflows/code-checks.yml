@@ -1,0 +1,39 @@
+name: M3ALEM-PRO code checks
+
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - "leads.json"
+      - ".github/workflows/**"
+      - "firestore.rules"
+      - "firebase.json"
+  pull_request:
+    paths:
+      - "scripts/**"
+      - "leads.json"
+      - ".github/workflows/**"
+      - "firestore.rules"
+      - "firebase.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check scripts/fetch_leads.mjs
+          node --check scripts/prepare_outreach.mjs
+          node --check scripts/sync_leads_firestore.mjs
+      - name: Validate lead JSON
+        run: node --input-type=module -e "import fs from 'node:fs'; const x=JSON.parse(fs.readFileSync('leads.json','utf8')); if(!Array.isArray(x)) throw new Error('leads.json must be an array'); console.log('Valid lead JSON: '+x.length+' records');"
+      - name: Check Firebase configuration
+        run: node --input-type=module -e "import fs from 'node:fs'; const c=JSON.parse(fs.readFileSync('firebase.json','utf8')); if(!Array.isArray(c.firestore)||!c.firestore.some(x=>x.database==='ai-studio-android-opal-6589fff5-381c-4f20-9d48-3fc83519a1ca'&&x.rules==='firestore.rules')) throw new Error('Named Firestore database/rules configuration missing'); console.log('Firebase config valid');"
