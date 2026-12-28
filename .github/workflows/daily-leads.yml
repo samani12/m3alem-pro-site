@@ -2,15 +2,20 @@ name: M3ALEM-PRO Daily Lead Finder
 
 on:
   schedule:
-    - cron: "0 8 * * *" # Every day at 08:00 UTC (09:00 Morocco)
+    - cron: "0 8 * * *" # 08:00 UTC; Morocco local time may shift seasonally
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: m3alem-daily-leads
+  cancel-in-progress: false
 
 jobs:
-  find-leads:
+  find-and-sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,19 +25,38 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Fetch daily Marrakech leads
+      - name: Check required secrets
+        id: secrets
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$SERPAPI_KEY" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "## Daily lead finder: configuration required" >> "$GITHUB_STEP_SUMMARY"
+            echo "Add repository Actions secrets SERPAPI_KEY and FIREBASE_SERVICE_ACCOUNT_JSON. No lead data was published or sent." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Google authentication library
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm install --no-save google-auth-library
+
+      - name: Find new Marrakech businesses
+        if: steps.secrets.outputs.ready == 'true'
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: node scripts/fetch_leads.mjs
 
-      - name: Prepare personalized outreach drafts
-        run: node scripts/prepare_outreach.mjs
+      - name: Sync leads directly to private Firestore
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/sync_leads_firestore.mjs
 
-      - name: Commit updated leads and outreach queue if changed
+      - name: Prepare message drafts (no sending)
+        if: steps.secrets.outputs.ready == 'true'
         run: |
-          git config user.name "M3ALEM-PRO Bot"
-          git config user.email "Karimsoftnets1@gmail.com"
-          git add leads.json outreach_queue.json
-          git diff --cached --quiet && exit 0
-          git commit -m "chore: update daily leads and outreach drafts"
-          git push
+          node scripts/prepare_outreach.mjs
+          node --input-type=module -e "import fs from 'node:fs'; const q=JSON.parse(fs.readFileSync('outreach_queue.json','utf8')); console.log('Prepared '+q.unique_valid_phone_leads+' reviewed-message drafts; automatic sending is disabled.');" >> "$GITHUB_STEP_SUMMARY"
