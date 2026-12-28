@@ -641,6 +641,16 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     const checkButton = document.getElementById("m3-check-verification");
     let authBusy = false;
     let appReady = false;
+    let appLoadPromise = null;
+    const retryLoadButton = document.createElement("button");
+    retryLoadButton.id = "m3-retry-load";
+    retryLoadButton.type = "button";
+    retryLoadButton.textContent = "إعادة تحميل لوحة العملاء";
+    retryLoadButton.style.cssText = "display:none;margin:8px;background:#d4a359;color:#0b192c";
+    login.querySelector(".panel").appendChild(retryLoadButton);
+    retryLoadButton.addEventListener("click", () => {
+      if (auth.currentUser && auth.currentUser.emailVerified) enterApp(auth.currentUser);
+    });
 
     function setMessage(text) { message.textContent = text; }
     function showLogin() {
@@ -773,28 +783,46 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
 
     async function enterApp(user) {
       if (appReady) return;
-      appReady = true;
-      try {
+      if (appLoadPromise) return appLoadPromise;
+      appLoadPromise = (async () => {
+        retryLoadButton.style.display = "none";
         setMessage("تم الدخول. جاري تحميل بيانات العملاء...");
-        window.M3_FIRESTORE_LEADS = await migrateLegacyOnce();
-        document.getElementById("m3-user-email").textContent = user.email;
-        document.body.classList.add("m3-authenticated");
-        login.style.display = "none";
-        window.M3_RENDER();
-      } catch(e) {
-        appReady = false;
-        showLogin();
-        setMessage("تم تسجيل الدخول ولكن تعذر تحميل Firestore. " + friendlyAuthError(e) + " — راجع قواعد Firestore والدومين المصرح به.");
-        await signOut(auth);
-      }
+        try {
+          window.M3_FIRESTORE_LEADS = await migrateLegacyOnce();
+          document.getElementById("m3-user-email").textContent = user.email;
+          document.body.classList.add("m3-authenticated");
+          login.style.display = "none";
+          appReady = true;
+          window.M3_RENDER();
+        } catch(e) {
+          appReady = false;
+          showLogin();
+          retryLoadButton.style.display = "inline-block";
+          const code = e && e.code ? e.code : "";
+          let detail = friendlyAuthError(e);
+          if (code === "permission-denied" || code === "firestore/permission-denied") {
+            detail = "قواعد Firestore تمنع قراءة مجموعة leads. خاص السماح للمالك الموثق فقط.";
+          } else if (code === "unavailable" || code === "firestore/unavailable") {
+            detail = "خدمة Firestore غير متاحة حالياً أو الاتصال ضعيف. جرّب إعادة التحميل.";
+          } else if (code === "failed-precondition") {
+            detail = "Firestore يحتاج إعداداً إضافياً أو الفهرس المطلوب غير موجود.";
+          }
+          setMessage("تم تسجيل الدخول، لكن تعذر تحميل العملاء: " + detail + " بيانات الحساب لم تُحذف. اضغط إعادة تحميل بعد إصلاح الاتصال أو الصلاحيات.");
+        } finally {
+          appLoadPromise = null;
+        }
+      })();
+      return appLoadPromise;
     }
 
     onAuthStateChanged(auth, async user => {
-      appReady = false;
       showLogin();
       resendButton.style.display = "none";
       checkButton.style.display = "none";
       if (!user) {
+        appReady = false;
+        appLoadPromise = null;
+        retryLoadButton.style.display = "none";
         setMessage("دخل ببريد المالك وكلمة السر. إذا ما عندكش كلمة سر، استعمل زر إنشاء / تغيير كلمة السر.");
         return;
       }
