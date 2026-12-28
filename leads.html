@@ -696,6 +696,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
           setMessage("الحساب صحيح ولكن البريد مازال غير مفعّل. افتح Gmail واضغط رابط التفعيل، ثم ارجع واضغط «فعّلت البريد — تحقق الآن».");
         } else {
           setMessage("تم التحقق من الحساب. جاري فتح لوحة العملاء...");
+          await enterApp(credential.user);
         }
       } catch(e) {
         setMessage(friendlyAuthError(e));
@@ -750,8 +751,22 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
       await setDoc(doc(db,"leads",String(lead.id)),lead);
     };
 
+    function withTimeout(promise, ms, label) {
+      let timer;
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(label + " (timeout after " + ms + "ms)")), ms);
+        })
+      ]).finally(() => clearTimeout(timer));
+    }
+
     async function loadCloudLeads() {
-      const snap = await getDocs(collection(db,"leads"));
+      const snap = await withTimeout(
+        getDocs(collection(db,"leads")),
+        15000,
+        "Firestore ما جاوبش على طلب تحميل العملاء. تحقق من الاتصال وقواعد Firestore"
+      );
       return snap.docs.map(d => ({...d.data(),id:d.id}));
     }
 
@@ -788,7 +803,11 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
         retryLoadButton.style.display = "none";
         setMessage("تم الدخول. جاري تحميل بيانات العملاء...");
         try {
-          window.M3_FIRESTORE_LEADS = await migrateLegacyOnce();
+          window.M3_FIRESTORE_LEADS = await withTimeout(
+            migrateLegacyOnce(),
+            25000,
+            "عملية تحميل أو نقل العملاء طولات أكثر من اللازم. عاود المحاولة"
+          );
           document.getElementById("m3-user-email").textContent = user.email;
           document.body.classList.add("m3-authenticated");
           login.style.display = "none";
