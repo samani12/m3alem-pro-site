@@ -32,3 +32,7 @@ Open GitHub → Actions → **M3ALEM-PRO Daily Lead Finder** → Run workflow. W
 ## Important current limitation
 
 The Command Center still stores its own clients and interventions in this browser's localStorage. The Lead Center is the page that reads and writes Firestore. The Command Center currently syncs client and intervention records. Invoice PDFs, receipts, attachments and payment integrations are not implemented.
+
+## Public repository warning
+
+The repository is public because it hosts the free GitHub Pages website. The existing `leads.json` seed file and the legacy seed list embedded in `leads.html` are therefore readable by anyone who can view the source, even though the management page requires sign-in and is marked `noindex`. Do not add private customer records or confidential phone numbers to these files. New automated lead results are now designed to sync directly to Firestore rather than being committed back to the repository. The legacy seed data should be removed from the public site only after it has been safely migrated and checked in Firestore.
