@@ -10,7 +10,24 @@ const PROJECT = "gen-lang-client-0583328229";
 const DATABASE = "ai-studio-android-opal-6589fff5-381c-4f20-9d48-3fc83519a1ca";
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "";
 if (!raw) throw new Error("Missing FIREBASE_SERVICE_ACCOUNT_JSON secret.");
-const credentials = JSON.parse(raw);
+function parseServiceAccountSecret(value) {
+  const candidates = [value.trim()];
+  try {
+    const decoded = Buffer.from(value.trim(), "base64").toString("utf8").trim();
+    if (decoded && decoded !== value.trim()) candidates.push(decoded);
+  } catch {}
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    } catch {}
+  }
+  throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain the complete Firebase service-account JSON file (raw JSON or base64-encoded JSON). The current secret is neither. Replace the secret with the full JSON file contents; do not paste only the private key.");
+}
+const credentials = parseServiceAccountSecret(raw);
+for (const key of ["project_id", "client_email", "private_key"]) {
+  if (!credentials[key]) throw new Error("Firebase service-account JSON is missing required field: " + key);
+}
 if (credentials.project_id && credentials.project_id !== PROJECT) {
   throw new Error("Firebase service account project_id does not match the configured project.");
 }
