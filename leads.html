@@ -445,58 +445,60 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
 
     function buildMessage(lead) {
       const name = (lead.name || "").trim();
-      const greeting = name ? "السلام عليكم " + name + "،" : "السلام عليكم،";
-      const categoryLabel = { Conciergerie: "الكونسييرجري وشقق Airbnb", Riad: "الرياضات والفنادق", Restaurant: "المطاعم والمقاهي", Immobilier: "شركات التسيير العقاري" }[lead.category] || "مؤسستكم";
-      const categoryFr = { Conciergerie: "votre conciergerie et vos logements Airbnb", Riad: "votre riad ou hôtel", Restaurant: "votre restaurant ou café", Immobilier: "votre activité de gestion immobilière" }[lead.category] || "votre établissement";
+      const greetingFr = name ? "Bonjour " + name + "," : "Bonjour,";
+      const greetingDarija = name ? "السلام عليكم " + name + "،" : "السلام عليكم،";
+      const categoryFr = { Conciergerie: "les appartements et logements que vous gérez", Riad: "votre riad ou hôtel", Restaurant: "votre café ou restaurant", Immobilier: "vos biens et résidences" }[lead.category] || "votre établissement";
       if (lang === "fr") {
-        return `Bonjour ${name},
+        return `${greetingFr}
 
-Je me présente : Karim de M3ALEM-PRO, votre partenaire en maintenance et services techniques à Marrakech.
+Je suis Karim de M3ALEM-PRO, spécialiste des services techniques et de la maintenance à Marrakech.
 
-Nous proposons une gamme complète de prestations :
-❄️ Climatisation & froid : installation, nettoyage, entretien et dépannage.
-⚡ Électricité : installations, éclairage, prises et recherche de pannes.
-🚿 Plomberie : fuites, sanitaires, robinetterie et réseaux d’eau.
-🔥 Chauffe-eau : installation, nettoyage, entretien et réparation.
+Nous accompagnons les professionnels avec plusieurs services réunis auprès d’un seul interlocuteur :
+
+❄️ Climatisation et froid : installation, nettoyage, entretien et dépannage.
+⚡ Électricité : installation, éclairage et réparation des pannes.
+🚿 Plomberie : fuites, robinetterie et équipements sanitaires.
+🔥 Chauffe-eau : installation, entretien et réparation.
 🧺 Électroménager : lave-linge, lave-vaisselle, réfrigérateurs et fours.
-📹 Vidéosurveillance : installation, configuration et maintenance des caméras.
-🔐 Contrôle d’accès : serrures connectées, digicodes et accès sécurisés.
-🏠 Maintenance générale : entretien préventif et interventions pour logements, riads, hôtels, restaurants, cafés et locaux professionnels.
+📹 Vidéosurveillance : installation, configuration et maintenance.
+🔐 Contrôle d’accès : serrures intelligentes, digicodes et accès sécurisés.
+🏠 Maintenance générale : entretien préventif et interventions techniques.
 
-Nous pouvons étudier les besoins de ${categoryFr} et vous proposer une solution adaptée, ponctuelle ou sous forme de suivi régulier.
+Nous pouvons étudier les besoins de ${categoryFr} et vous proposer une solution adaptée, pour des interventions ponctuelles ou un suivi régulier.
 
-Seriez-vous la bonne personne à contacter pour la maintenance de votre établissement ?
+Si cela vous intéresse, je serais ravi d’échanger avec la personne responsable de la maintenance.
 
-Merci pour votre attention.
+Merci pour votre attention et au plaisir d’échanger avec vous.
 
-Karim — M3ALEM-PRO
+Karim – M3ALEM-PRO
 Marrakech et environs
-WhatsApp : +212 632-280240
+WhatsApp : +212 632 280 240
 https://samani12.github.io/m3alem-pro-site/`;
       }
-      return `${greeting}
+      return `${greetingDarija}
 
-معاكم كريم من M3ALEM-PRO، شريككم في الصيانة والخدمات التقنية بمراكش.
+أنا كريم من M3ALEM-PRO، متخصص فالصيانة والخدمات التقنية بمراكش.
 
-كنقدمو مجموعة متكاملة من الخدمات:
+كنوفرو خدمات متعددة للمهنيين، من خلال جهة واحدة:
+
 ❄️ التكييف والتبريد: التركيب، التنظيف، الصيانة وإصلاح الأعطال.
-⚡ الكهرباء: التركيبات، الإنارة، المآخذ وإصلاح الأعطال.
-🚿 السباكة: إصلاح التسربات، الحنفيات والتجهيزات الصحية وشبكات المياه.
-🔥 سخانات الماء: التركيب، التنظيف، الصيانة والإصلاح.
+⚡ الكهرباء: التركيبات، الإنارة وإصلاح الأعطال الكهربائية.
+🚿 السباكة: التسربات، الحنفيات والتجهيزات الصحية.
+🔥 سخانات الماء: التركيب، الصيانة والإصلاح.
 🧺 الأجهزة المنزلية: الغسالات، غسالات الأواني، الثلاجات والأفران.
-📹 كاميرات المراقبة: التركيب، الإعداد، الربط بالهاتف والصيانة.
-🔐 أنظمة الدخول الذكي: الأقفال الذكية، Digicode والتحكم في الأبواب.
-🏠 الصيانة العامة: الصيانة الوقائية والإصلاحات للمنازل والشقق والرياضات والفنادق والمطاعم والمقاهي والمحلات المهنية.
+📹 كاميرات المراقبة: التركيب، الإعداد والصيانة.
+🔐 أنظمة الدخول: الأقفال الذكية، Digicode والتحكم في الأبواب.
+🏠 الصيانة العامة: الصيانة الوقائية والتدخلات التقنية.
 
-نقدرو ندرسو احتياجات ${categoryLabel} ونقترحو عليكم الحل المناسب، سواء تدخل عند الحاجة أو صيانة دورية حسب التجهيزات ديالكم.
+نقدرو ندرسو احتياجات المؤسسة ديالكم ونقترحو الحل المناسب، سواء تدخل عند الحاجة أو متابعة وصيانة دورية.
 
-واش ممكن نتواصل مع الشخص المسؤول على الصيانة عندكم؟
+إلى كان هاد العرض يهمكم، يسعدني نتواصل مع الشخص المسؤول على الصيانة عندكم.
 
 شكراً على وقتكم، ومرحبا بأي استفسار.
 
-كريم — M3ALEM-PRO
+كريم – M3ALEM-PRO
 مراكش والنواحي
-WhatsApp: +212 632-280240
+WhatsApp: +212 632 280 240
 https://samani12.github.io/m3alem-pro-site/`;
     }
 
