@@ -11,6 +11,14 @@ service cloud.firestore {
       allow read, create, update, delete: if isOwner();
     }
 
+    match /clients/{clientId} {
+      allow read, create, update, delete: if isOwner();
+    }
+
+    match /jobs/{jobId} {
+      allow read, create, update, delete: if isOwner();
+    }
+
     // Deny access to every collection not explicitly allowed above.
     match /{document=**} {
       allow read, write: if false;
