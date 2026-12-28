@@ -634,10 +634,13 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     const auth = getAuth(app);
     // Auto-detect long-polling for mobile browsers and restrictive networks.
     // This avoids Firestore WebChannel requests hanging on some mobile carriers/proxies.
+    // Connect to the existing named Firestore database shown in Firebase Console.
+    // The project uses a named database, not the default "(default)" database.
+    const FIRESTORE_DATABASE_ID = "ai-studio-android-opal-6589fff5-381c-4f20-9d48-3fc83519a1ca";
     const db = initializeFirestore(app, {
       experimentalAutoDetectLongPolling: true,
       useFetchStreams: false
-    });
+    }, FIRESTORE_DATABASE_ID);
     const login = document.getElementById("m3-login");
     const message = document.getElementById("m3-auth-message");
     const loginButton = document.getElementById("m3-email-login");
