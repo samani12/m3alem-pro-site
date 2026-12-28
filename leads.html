@@ -690,8 +690,8 @@ https://samani12.github.io/m3alem-pro-site/`;
       const leads = getLeads();
       const headers = ["Nom","Catégorie","Adresse","Téléphone","Priorité","Statut","Service","Source"];
       const rows = leads.map(l => [l.name,l.category,l.location,l.phone,l.priority,l.status || "new",l.service,l.source]);
-      const csv = [headers,...rows].map(row => row.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(";")).join("\\r\\n");
-      const blob = new Blob(["\\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+      const csv = [headers,...rows].map(row => row.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(";")).join("\r\n");
+      const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = "m3alem-pro-leads-" + new Date().toISOString().slice(0,10) + ".csv";
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -700,8 +700,8 @@ https://samani12.github.io/m3alem-pro-site/`;
       const leads = getLeads();
       const follow = leads.filter(l => ["contacted","interested"].includes(l.status || "new"));
       if (!follow.length) { alert("ما كاين حتى عميل مسجل فمرحلة المتابعة حالياً."); return; }
-      const names = follow.slice(0,12).map(l => "• " + l.name + " — " + (l.status === "interested" ? "مهتم" : "تم التواصل")).join("\\n");
-      alert("لائحة المتابعة (" + follow.length + "):\\n\\n" + names + (follow.length > 12 ? "\\n..." : ""));
+      const names = follow.slice(0,12).map(l => "• " + l.name + " — " + (l.status === "interested" ? "مهتم" : "تم التواصل")).join("\n");
+      alert("لائحة المتابعة (" + follow.length + "):\\n\\n" + names + (follow.length > 12 ? "\n..." : ""));
     }
 
     window.M3_RENDER = render;
