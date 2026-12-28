@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-android-opal-6589fff5-381c-4f20-9d48-3fc83519a1ca",
+      "rules": "firestore.rules"
+    }
+  ]
+}
