@@ -1,23 +1,34 @@
-# M3ALEM-PRO — Firebase Firestore security
+# M3ALEM-PRO — Firebase security and private lead automation
 
-## Important
-The Lead Center uses Firebase Authentication and the named Firestore database below. Adding this file to GitHub does **not** activate the rules in Firebase. Deploy them before storing real customer data.
+## What is configured in this repository
 
-- Firebase project: `gen-lang-client-0583328229`
-- Firestore database: `ai-studio-android-opal-6589fff5-381c-4f20-9d48-3fc83519a1ca`
-- Allowed collection: `leads`
-- Allowed user: the owner account, only after email verification.
+- Firebase Authentication uses the verified owner email in the browser.
+- Firestore rules allow the verified owner account to read/write the `leads` collection and deny other client access.
+- The Firestore database is the named database `ai-studio-android-opal-6589fff5-381c-4f20-9d48-3fc83519a1ca`.
+- The daily lead workflow is designed to write lead records directly to Firestore. It does not commit prospect phone numbers or outreach drafts back to this public repository.
+- Outreach messages are drafts only. There is no automatic WhatsApp sending.
 
-## Deploy rules once
-1. Install Firebase CLI on a trusted computer: `npm install -g firebase-tools`.
-2. In the repository folder, sign in: `firebase login`.
-3. Confirm the selected project: `firebase projects:list`.
-4. Deploy only Firestore rules: `firebase deploy --only firestore:rules`.
-5. In Firebase Console, open Firestore Database → Rules and verify the published rules match `firestore.rules`.
-6. Test while signed out (read/write must be denied), then test while signed in with the verified owner email.
+## One-time GitHub Secrets setup
 
-## Data and privacy
-- Do not put customer records, passwords, private API keys, or access tokens in this public GitHub repository.
-- Firebase web configuration values in a browser app are identifiers, not a substitute for Firestore Security Rules.
-- The Command Center currently stores clients and interventions in this browser's localStorage. It is not cloud-synced and is not protected by Firestore rules.
-- Export a JSON backup before clearing browser data or changing devices.
+Open the repository on GitHub → Settings → Secrets and variables → Actions → New repository secret.
+
+Add these two secrets:
+
+1. `SERPAPI_KEY`: your SerpAPI key. The current finder uses Google Maps search through SerpAPI.
+2. `FIREBASE_SERVICE_ACCOUNT_JSON`: the complete JSON key of a service account from the Firebase project `gen-lang-client-0583328229`.
+
+The service account must have permission to write documents to the named Firestore database (for example, Cloud Datastore User / an appropriately scoped Firestore role). Protect this key; never commit it into the repository or paste it into public issues.
+
+## Deploy Firestore rules
+
+After adding the service-account secret, open GitHub → Actions → **Deploy Firestore security rules** → Run workflow. The service account needs permission to deploy Firebase rules as well as write Firestore documents. If deployment is rejected, grant the minimum required Firebase Rules/Cloud permissions and retry.
+
+Verify the published rules in Firebase Console → Firestore Database → Rules. A file in GitHub is not active until deployment succeeds.
+
+## Run the lead finder
+
+Open GitHub → Actions → **M3ALEM-PRO Daily Lead Finder** → Run workflow. When both secrets exist, it searches and upserts records to Firestore. If either secret is missing, the run explains what is missing and does not publish phone numbers.
+
+## Important current limitation
+
+The Command Center still stores its own clients and interventions in this browser's localStorage. The Lead Center is the page that reads and writes Firestore. This setup does not yet sync Command Center jobs, invoices or payments to Firestore.
