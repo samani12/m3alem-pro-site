@@ -148,6 +148,24 @@
     .ai-chip:hover { border-color: var(--gold); color: var(--gold-light); }
     .ai-paste { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
     .ai-paste textarea { flex: 1; min-width: 240px; min-height: 54px; resize: vertical; font-size: 0.82rem; }
+
+    /* M3ALEM-PRO Command UI refresh */
+    .ops-bar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 0 16px;padding:13px 15px;border:1px solid rgba(212,163,89,.28);border-radius:13px;background:linear-gradient(110deg,#10243b,#0d1d31)}
+    .ops-title{font-size:.88rem;color:var(--gold-light);font-weight:750}
+    .ops-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .ops-btn{border:1px solid var(--border);border-radius:9px;padding:9px 12px;background:#1b3656;color:#f4f6f9;font-weight:650;cursor:pointer;text-decoration:none;font-size:.82rem}
+    .ops-btn.primary{background:var(--gold);color:#0b192c;border-color:var(--gold)}
+    .stat-card{position:relative;overflow:hidden;min-height:88px}
+    .stat-card:after{content:"";position:absolute;inset:auto -18px -30px auto;width:82px;height:82px;border:1px solid rgba(212,163,89,.13);border-radius:50%}
+    .stat-card .value{font-variant-numeric:tabular-nums}
+    .card{box-shadow:0 8px 22px rgba(0,0,0,.12)}
+    .card h3{line-height:1.35}
+    .status-row select{max-width:155px}
+    .grid{align-items:stretch}
+    .msg-preview{scrollbar-width:thin}
+    #m3-login .panel{box-shadow:0 22px 70px rgba(0,0,0,.35)}
+    @media(max-width:600px){body{padding:9px}.container{width:100%}header{padding:15px}.brand h1{font-size:1.15rem}.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{padding:11px;min-height:78px}.stat-card .value{font-size:1.35rem}.ops-bar{align-items:stretch}.ops-actions{width:100%}.ops-btn{flex:1;text-align:center}.controls{align-items:stretch}.search-box{width:100%}.search-box input{min-width:0;flex:1}}
+
   </style>
 </head>
 <body>
@@ -176,11 +194,19 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
       </div>
     </header>
 
+
+    <section class="ops-bar" aria-label="أدوات إدارة العملاء">
+      <div><div class="ops-title">مركز العمليات التجاري • M3ALEM-PRO</div><div style="font-size:.76rem;color:var(--muted);margin-top:3px">تتبع العملاء، جهّز التواصل، وصدّر قاعدة البيانات</div></div>
+      <div class="ops-actions"><button class="ops-btn" type="button" onclick="exportLeadsCsv()">⬇ تصدير CSV</button><button class="ops-btn" type="button" onclick="showFollowups()">⏳ متابعة العملاء</button><a class="ops-btn primary" href="https://wa.me/212632280240" target="_blank" rel="noopener">فتح WhatsApp</a></div>
+    </section>
+
     <div class="stats">
       <div class="stat-card"><div class="label">مجموع الزبائن (Leads)</div><div class="value" id="stat-total">0</div></div>
       <div class="stat-card"><div class="label">أولوية عالية (High)</div><div class="value" id="stat-high">0</div></div>
       <div class="stat-card"><div class="label">أرقام واتساب / موبايل</div><div class="value" id="stat-mobile">0</div></div>
       <div class="stat-card"><div class="label">تم التواصل معهم</div><div class="value" id="stat-contacted">0</div></div>
+      <div class="stat-card"><div class="label">عملاء مهتمون</div><div class="value" id="stat-interested">0</div></div>
+      <div class="stat-card"><div class="label">عملاء مؤكدون</div><div class="value" id="stat-won">0</div></div>
     </div>
 
     <div class="ai-panel">
@@ -530,6 +556,10 @@ https://samani12.github.io/m3alem-pro-site/`;
       document.getElementById('stat-high').textContent = leads.filter(l => l.priority === 'High').length;
       document.getElementById('stat-mobile').textContent = leads.filter(l => l.isMobile).length;
       document.getElementById('stat-contacted').textContent = leads.filter(l => (statuses[l.id] || 'new') !== 'new').length;
+      const interestedEl = document.getElementById('stat-interested');
+      const wonEl = document.getElementById('stat-won');
+      if (interestedEl) interestedEl.textContent = leads.filter(l => (statuses[l.id] || l.status || 'new') === 'interested').length;
+      if (wonEl) wonEl.textContent = leads.filter(l => (statuses[l.id] || l.status || 'new') === 'won').length;
     }
 
     function render() {
@@ -653,6 +683,25 @@ https://samani12.github.io/m3alem-pro-site/`;
         msgEl.textContent = `✅ تم استخراج وإضافة ${added.length} زبون جديد وحفظهم بأمان!`;
         render();
       }).catch(e => { msgEl.textContent = 'تعذر حفظ بعض العملاء: ' + e.message; });
+    }
+
+
+    function exportLeadsCsv() {
+      const leads = getLeads();
+      const headers = ["Nom","Catégorie","Adresse","Téléphone","Priorité","Statut","Service","Source"];
+      const rows = leads.map(l => [l.name,l.category,l.location,l.phone,l.priority,l.status || "new",l.service,l.source]);
+      const csv = [headers,...rows].map(row => row.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(";")).join("\\r\\n");
+      const blob = new Blob(["\\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "m3alem-pro-leads-" + new Date().toISOString().slice(0,10) + ".csv";
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+    function showFollowups() {
+      const leads = getLeads();
+      const follow = leads.filter(l => ["contacted","interested"].includes(l.status || "new"));
+      if (!follow.length) { alert("ما كاين حتى عميل مسجل فمرحلة المتابعة حالياً."); return; }
+      const names = follow.slice(0,12).map(l => "• " + l.name + " — " + (l.status === "interested" ? "مهتم" : "تم التواصل")).join("\\n");
+      alert("لائحة المتابعة (" + follow.length + "):\\n\\n" + names + (follow.length > 12 ? "\\n..." : ""));
     }
 
     window.M3_RENDER = render;
