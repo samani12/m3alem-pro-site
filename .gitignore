@@ -1,0 +1,12 @@
+# Local dependencies and generated files
+node_modules/
+outreach_queue.json
+lighthouse-reports/
+.env
+.env.*
+!.env.example
+
+# Firebase service-account credentials — never commit keys
+firebase-service-account*.json
+service-account*.json
+*-service-account*.json
