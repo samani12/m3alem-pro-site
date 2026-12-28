@@ -444,22 +444,60 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     }
 
     function buildMessage(lead) {
-      const categoryLabel = {
-        Conciergerie: 'الكونسييرجري وشقق Airbnb',
-        Riad: 'الرياضات والفنادق',
-        Restaurant: 'المطاعم والمقاهي',
-        Immobilier: 'شركات التسيير العقاري'
-      }[lead.category] || 'المؤسسات المهنية';
-      const categoryFr = {
-        Conciergerie: 'conciergeries et logements Airbnb',
-        Riad: 'riads et hôtels',
-        Restaurant: 'restaurants et cafés',
-        Immobilier: 'gestionnaires immobiliers'
-      }[lead.category] || 'établissements professionnels';
-      if (lang === 'fr') {
-        return `Bonjour ${lead.name},\\n\\nJe me permets de vous contacter : je suis Karim de M3ALEM-PRO, prestataire de maintenance technique à Marrakech (climatisation, électricité, plomberie, chauffe-eau et électroménager).\\n\\nNous accompagnons les ${categoryFr} pour leurs besoins d'entretien et de dépannage, avec la possibilité d'étudier un suivi préventif selon les équipements du site.\\n\\nVotre établissement se trouve à ${lead.location || 'Marrakech'} ; seriez-vous la bonne personne à contacter pour les questions de maintenance ?\\n\\nMerci et bonne journée.\\nKarim — M3ALEM-PRO\\nWhatsApp : +212 632-280240\\nhttps://samani12.github.io/m3alem-pro-site/`;
+      const name = (lead.name || "").trim();
+      const greeting = name ? "السلام عليكم " + name + "،" : "السلام عليكم،";
+      const categoryLabel = { Conciergerie: "الكونسييرجري وشقق Airbnb", Riad: "الرياضات والفنادق", Restaurant: "المطاعم والمقاهي", Immobilier: "شركات التسيير العقاري" }[lead.category] || "مؤسستكم";
+      const categoryFr = { Conciergerie: "votre conciergerie et vos logements Airbnb", Riad: "votre riad ou hôtel", Restaurant: "votre restaurant ou café", Immobilier: "votre activité de gestion immobilière" }[lead.category] || "votre établissement";
+      if (lang === "fr") {
+        return `Bonjour ${name},
+
+Je me présente : Karim de M3ALEM-PRO, votre partenaire en maintenance et services techniques à Marrakech.
+
+Nous proposons une gamme complète de prestations :
+❄️ Climatisation & froid : installation, nettoyage, entretien et dépannage.
+⚡ Électricité : installations, éclairage, prises et recherche de pannes.
+🚿 Plomberie : fuites, sanitaires, robinetterie et réseaux d’eau.
+🔥 Chauffe-eau : installation, nettoyage, entretien et réparation.
+🧺 Électroménager : lave-linge, lave-vaisselle, réfrigérateurs et fours.
+📹 Vidéosurveillance : installation, configuration et maintenance des caméras.
+🔐 Contrôle d’accès : serrures connectées, digicodes et accès sécurisés.
+🏠 Maintenance générale : entretien préventif et interventions pour logements, riads, hôtels, restaurants, cafés et locaux professionnels.
+
+Nous pouvons étudier les besoins de ${categoryFr} et vous proposer une solution adaptée, ponctuelle ou sous forme de suivi régulier.
+
+Seriez-vous la bonne personne à contacter pour la maintenance de votre établissement ?
+
+Merci pour votre attention.
+
+Karim — M3ALEM-PRO
+Marrakech et environs
+WhatsApp : +212 632-280240
+https://samani12.github.io/m3alem-pro-site/`;
       }
-      return `السلام عليكم، معاكم كريم من M3ALEM-PRO، كنقدم خدمات الصيانة التقنية بمراكش (الكليماتيزور، الكهرباء، السباكة، الشوفو والأجهزة المنزلية).\\n\\nكنعاونوا ${categoryLabel} فالصيانة والإصلاحات، وممكن ندرسو معاكم صيانة وقائية حسب التجهيزات ديال المؤسسة.\\n\\nشفت أن المؤسسة ديالكم كاينة فـ ${lead.location || 'مراكش'}، واش ممكن نتواصل مع الشخص المسؤول على الصيانة؟\\n\\nشكراً على وقتكم.\\nكريم — M3ALEM-PRO\\nWhatsApp: +212 632-280240\\nhttps://samani12.github.io/m3alem-pro-site/`;
+      return `${greeting}
+
+معاكم كريم من M3ALEM-PRO، شريككم في الصيانة والخدمات التقنية بمراكش.
+
+كنقدمو مجموعة متكاملة من الخدمات:
+❄️ التكييف والتبريد: التركيب، التنظيف، الصيانة وإصلاح الأعطال.
+⚡ الكهرباء: التركيبات، الإنارة، المآخذ وإصلاح الأعطال.
+🚿 السباكة: إصلاح التسربات، الحنفيات والتجهيزات الصحية وشبكات المياه.
+🔥 سخانات الماء: التركيب، التنظيف، الصيانة والإصلاح.
+🧺 الأجهزة المنزلية: الغسالات، غسالات الأواني، الثلاجات والأفران.
+📹 كاميرات المراقبة: التركيب، الإعداد، الربط بالهاتف والصيانة.
+🔐 أنظمة الدخول الذكي: الأقفال الذكية، Digicode والتحكم في الأبواب.
+🏠 الصيانة العامة: الصيانة الوقائية والإصلاحات للمنازل والشقق والرياضات والفنادق والمطاعم والمقاهي والمحلات المهنية.
+
+نقدرو ندرسو احتياجات ${categoryLabel} ونقترحو عليكم الحل المناسب، سواء تدخل عند الحاجة أو صيانة دورية حسب التجهيزات ديالكم.
+
+واش ممكن نتواصل مع الشخص المسؤول على الصيانة عندكم؟
+
+شكراً على وقتكم، ومرحبا بأي استفسار.
+
+كريم — M3ALEM-PRO
+مراكش والنواحي
+WhatsApp: +212 632-280240
+https://samani12.github.io/m3alem-pro-site/`;
     }
 
     function setLang(l) {
