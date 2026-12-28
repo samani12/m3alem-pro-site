@@ -31,4 +31,4 @@ Open GitHub → Actions → **M3ALEM-PRO Daily Lead Finder** → Run workflow. W
 
 ## Important current limitation
 
-The Command Center still stores its own clients and interventions in this browser's localStorage. The Lead Center is the page that reads and writes Firestore. This setup does not yet sync Command Center jobs, invoices or payments to Firestore.
+The Command Center still stores its own clients and interventions in this browser's localStorage. The Lead Center is the page that reads and writes Firestore. The Command Center currently syncs client and intervention records. Invoice PDFs, receipts, attachments and payment integrations are not implemented.
