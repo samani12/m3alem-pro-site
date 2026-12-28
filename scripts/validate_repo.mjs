@@ -24,14 +24,14 @@ for (const collection of ["leads","clients","jobs"]) {
 }
 for (const htmlFile of ["leads.html","command-center/index.html"]) {
   const html = fs.readFileSync(htmlFile,"utf8");
-  const blocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(),"m3alem-inline-check-"));
   try {
     for (let i=0;i<blocks.length;i++) {
       const attrs = blocks[i][1] || "";
       const source = blocks[i][2] || "";
       if (!source.trim()) continue;
-      const isModule = /type\\s*=\\s*["']module["']/i.test(attrs);
+      const isModule = /type\s*=\s*["']module["']/i.test(attrs);
       const tempFile = path.join(tempDir,"inline-"+i+(isModule?".mjs":".js"));
       fs.writeFileSync(tempFile,source);
       const checked = spawnSync(process.execPath,["--check",tempFile],{encoding:"utf8"});
