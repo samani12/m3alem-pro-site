@@ -1,0 +1,49 @@
+name: M3ALEM-PRO Secure Leads Migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: m3alem-leads-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate-verify-remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Confirm source file exists
+        run: |
+          test -s leads.json
+          node -e "const x=require('./leads.json'); if(!Array.isArray(x)||!x.length) process.exit(1); console.log('Source JSON is a non-empty array; record count: '+x.length);"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase authentication dependency
+        run: npm install --no-save google-auth-library
+
+      - name: Migrate and verify every record in Firestore
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/migrate_leads_firestore.mjs
+
+      - name: Remove public source only after successful verification
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -- leads.json
+          git add .gitignore
+          git commit -m "security: move lead records out of public repository"
+          git push origin HEAD:main
