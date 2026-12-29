@@ -63,7 +63,8 @@ jobs:
         with:
           name: m3alem-agents-${{ github.run_id }}
           path: |
-            agents/output/
-            agents/logs/
+            agents/output/daily-report.json
+            agents/output/daily-report.md
+            agents/logs/*.jsonl
           if-no-files-found: warn
           retention-days: 14
