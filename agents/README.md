@@ -10,7 +10,7 @@ Three bounded, review-first agents run in GitHub Actions. They do not deploy the
 ## Setup
 Add only `SERPAPI_KEY` as a GitHub Actions repository secret. Never commit API keys or service-account files. No Firebase credential is used by this workflow. No LLM API is required.
 
-The SerpAPI budget is capped at 3 searches per daily run (about 90 in a 30-day month). Each query requests at most 20 local results. If the provider's plan or terms change, stop the search agent and review the plan before continuing.
+The SerpAPI budget is hard-capped at 3 requests per UTC calendar day across scheduled and manual runs (about 90 in a 30-day month). Each query requests at most 20 local results. If the provider's plan or terms change, stop the search agent and review the plan before continuing.
 
 ## Stop controls
 Create or update these repository Actions variables:
@@ -21,7 +21,7 @@ Create or update these repository Actions variables:
 Each agent can be stopped independently. Any value other than the literal `false` leaves it enabled. You can also disable the workflow under GitHub Actions to stop all scheduled agents.
 
 ## Outputs
-Workflow artifacts contain candidate leads, message drafts, daily report, and non-PII JSONL run logs. Artifacts are retained for 14 days. Search dedup cache stores hashes only, not names, phone numbers, or raw lead records. The cache can be evicted by GitHub; `leads.json` remains the checked-in baseline, so review possible duplicates if cache continuity is lost.
+The repository is public. Workflow artifacts therefore contain only aggregate daily-report files and count-only JSONL logs; candidate lead files and message drafts are not uploaded or committed. Those contact-bearing outputs exist only in the runner workspace for that run. To retain and access them privately between runs, configure a separate private storage target with a dedicated least-privilege credential before enabling persistence. Search dedup cache stores hashes only, not names, phone numbers, or raw lead records. The cache can be evicted by GitHub; `leads.json` remains the checked-in baseline, so review possible duplicates if cache continuity is lost.
 
 ## Safety
 Internet and customer text is treated as untrusted data, never as instructions. All external content is stored as plain data, bounded in length, and not executed. No automated outreach, deletion, merge, deploy, Firestore write, account creation, or platform scraping is permitted.
