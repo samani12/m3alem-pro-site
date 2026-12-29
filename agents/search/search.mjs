@@ -36,6 +36,7 @@ export function officialWebsite(raw="") {
     const url = new URL(String(raw).trim());
     if (url.protocol !== "https:" || !url.hostname) return "";
     const host = url.hostname.toLowerCase().replace(/^www\./,"");
+    url.hostname = host;
     if (DENIED_HOSTS.some(d => host === d || host.endsWith("." + d))) return "";
     if (!host.includes(".")) return "";
     url.hash = "";
