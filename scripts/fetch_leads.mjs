@@ -1,113 +1,153 @@
 /**
- * M3ALEM-PRO Daily Lead Finder (GitHub Actions)
- * Zero external dependencies — uses Node.js 22 built-in `fs` and `fetch`.
- *
- * Requires ONE of these GitHub Secrets:
- *   SERPAPI_KEY            (Free tier at https://serpapi.com/ - 100 searches/month)
- *   GOOGLE_PLACES_API_KEY  (Google Cloud Places API)
+ * M3ALEM-PRO Daily Lead Finder — free OpenStreetMap / Overpass edition.
+ * Finds public business listings in Marrakech with a published Moroccan phone.
+ * No SerpAPI or paid search key is required. Missing phone numbers are never invented.
  */
-
 import fs from "node:fs";
 import path from "node:path";
 
 const LEADS_FILE = path.resolve("leads.json");
-const SERPAPI_KEY = process.env.SERPAPI_KEY || "";
-
-const QUERIES = [
-  { q: "conciergerie airbnb marrakech", category: "Conciergerie" },
-  { q: "riad marrakech medina", category: "Riad" },
-  { q: "restaurant cafe gueliz marrakech", category: "Restaurant" },
-  { q: "gestion locative marrakech", category: "Immobilier" },
-  { q: "hotel spa hivernage marrakech", category: "Riad" },
+const BBOX = "31.48,-8.15,31.78,-7.75"; // south,west,north,east — Marrakech area
+const OVERPASS_ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
 ];
 
+const QUERY = `[out:json][timeout:60];
+(
+  nwr["phone"]( ${BBOX} );
+  nwr["contact:phone"]( ${BBOX} );
+);
+out center tags;`;
+
 function normalizeMoroccanPhone(raw = "") {
-  const digits = raw.replace(/\D/g, "");
-  let norm = digits;
-  if (norm.startsWith("00212")) norm = norm.slice(2);
-  else if (norm.startsWith("0") && norm.length === 10) norm = "212" + norm.slice(1);
-  if (!/^212[567]\d{8}$/.test(norm)) return null;
-  const isMobile = norm.startsWith("2126") || norm.startsWith("2127");
-  return { phone: "+" + norm, wa: isMobile ? norm : "", isMobile };
+  let digits = String(raw).replace(/\\D/g, "");
+  if (digits.startsWith("00212")) digits = digits.slice(2);
+  else if (digits.startsWith("0") && digits.length === 10) digits = "212" + digits.slice(1);
+  if (!/^212[567]\\d{8}$/.test(digits)) return null;
+  const isMobile = digits.startsWith("2126") || digits.startsWith("2127");
+  return { phone: "+" + digits, wa: isMobile ? digits : "", isMobile };
 }
 
-function loadExisting() {
+function categoryFor(tags = {}) {
+  const tourism = tags.tourism || "";
+  const amenity = tags.amenity || "";
+  const office = tags.office || "";
+  const shop = tags.shop || "";
+  if (["hotel", "guest_house", "hostel", "motel", "apartment"].includes(tourism)) return "Riad";
+  if (["restaurant", "cafe"].includes(amenity)) return "Restaurant";
+  if (["estate_agent", "property_management", "real_estate"].includes(office) ||
+      ["estate_agent", "real_estate"].includes(shop)) return "Immobilier";
+  if (["travel_agent", "property_management"].includes(office) || tags.amenity === "travel_agent") return "Conciergerie";
+  return "";
+}
+
+function readExisting() {
   if (!fs.existsSync(LEADS_FILE)) return [];
-  try {
-    return JSON.parse(fs.readFileSync(LEADS_FILE, "utf8"));
-  } catch {
-    return [];
-  }
+  const parsed = JSON.parse(fs.readFileSync(LEADS_FILE, "utf8"));
+  if (!Array.isArray(parsed)) throw new Error("Existing leads.json is not an array.");
+  return parsed;
 }
 
-async function fetchFromSerpApi(queryObj) {
-  const url = new URL("https://serpapi.com/search.json");
-  url.searchParams.set("engine", "google_maps");
-  url.searchParams.set("q", queryObj.q);
-  url.searchParams.set("ll", "@31.6295,-7.9811,13z");
-  url.searchParams.set("hl", "fr");
-  url.searchParams.set("api_key", SERPAPI_KEY);
-
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`SerpAPI HTTP ${res.status}`);
-  const data = await res.json();
-  const results = data.local_results || [];
-  const leads = [];
-
-  for (const r of results) {
-    if (!r.phone) continue;
-    const p = normalizeMoroccanPhone(r.phone);
-    if (!p) continue;
-    leads.push({
-      id: "auto-" + (r.place_id || r.data_id || r.title.toLowerCase().replace(/\W+/g, "-")),
-      name: r.title,
-      category: queryObj.category,
-      location: r.address || "Marrakech",
-      phone: p.phone,
-      wa: p.wa,
-      isMobile: p.isMobile,
-      source: r.website || r.gps_coordinates ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.title + " Marrakech")}` : "https://www.google.com/maps",
-      service:
-        queryObj.category === "Conciergerie"
-          ? "Contrat maintenance Airbnb (Clim, Plomberie, Électricité)"
-          : queryObj.category === "Riad"
-            ? "Maintenance préventive & dépannage 7j/7 riad/hôtel"
-            : "Froid commercial, climatisation, électricité & plomberie",
-      priority: p.isMobile ? "High" : "Medium",
-      addedAt: new Date().toISOString().slice(0, 10),
-    });
+async function fetchOverpass() {
+  let lastError;
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "User-Agent": "M3ALEM-PRO-DailyLeadFinder/1.0 (public business directory research)"
+        },
+        body: "data=" + encodeURIComponent(QUERY),
+        signal: AbortSignal.timeout(75000)
+      });
+      if (!response.ok) throw new Error("Overpass HTTP " + response.status);
+      const data = await response.json();
+      if (!Array.isArray(data.elements)) throw new Error("Overpass returned an unexpected response.");
+      return data.elements;
+    } catch (error) {
+      lastError = error;
+      console.warn("One public map endpoint was unavailable; trying the backup endpoint.");
+    }
   }
-  return leads;
+  throw new Error("All free OpenStreetMap endpoints failed: " + (lastError?.message || "unknown error"));
+}
+
+function addressFrom(tags) {
+  return [
+    tags["addr:street"], tags["addr:suburb"], tags["addr:city"] || "Marrakech"
+  ].filter(Boolean).join(", ") || "Marrakech";
 }
 
 async function main() {
-  if (!SERPAPI_KEY) {
-    throw new Error("Missing SERPAPI_KEY GitHub Actions secret.");
-  }
-  const dayIndex = new Date().getUTCDate() % QUERIES.length;
-  const queryObj = QUERIES[dayIndex];
-  console.log(`Running daily lead search: "${queryObj.q}" (${queryObj.category})`);
+  console.log("Searching public OpenStreetMap business listings around Marrakech.");
+  const existing = readExisting();
+  const seenPhones = new Set(existing.map(item => String(item.wa || item.phone || "").replace(/\\D/g, "")).filter(Boolean));
+  const seenIds = new Set(existing.map(item => String(item.id || "")));
+  const elements = await fetchOverpass();
+  const candidates = [];
 
-  const existing = loadExisting();
-  const seenPhones = new Set(existing.map((l) => (l.wa || l.phone.replace(/\D/g, ""))));
-  const found = await fetchFromSerpApi(queryObj);
-  const added = found.filter((l) => {
-    const key = l.wa || l.phone.replace(/\D/g, "");
-    if (seenPhones.has(key)) return false;
-    seenPhones.add(key);
-    return true;
-  });
+  for (const element of elements) {
+    const tags = element.tags || {};
+    const category = categoryFor(tags);
+    const name = String(tags.name || tags["name:fr"] || "").trim();
+    if (!category || !name) continue;
 
-  const updated = added.length ? [...added, ...existing] : existing;
-  if (!fs.existsSync(LEADS_FILE) || added.length) {
-    fs.writeFileSync(LEADS_FILE, JSON.stringify(updated, null, 2) + "\n", "utf8");
+    const phoneRaw = tags["contact:phone"] || tags.phone || "";
+    const phone = normalizeMoroccanPhone(phoneRaw);
+    if (!phone) continue;
+
+    const id = "osm-" + element.type + "-" + element.id;
+    const phoneKey = phone.phone.replace(/\\D/g, "");
+    if (seenIds.has(id) || seenPhones.has(phoneKey)) continue;
+    seenIds.add(id);
+    seenPhones.add(phoneKey);
+
+    const center = element.center || element;
+    const coords = Number.isFinite(center.lat) && Number.isFinite(center.lon)
+      ? "&ll=" + center.lat + "," + center.lon
+      : "";
+    const website = tags.website || tags["contact:website"] || "";
+    candidates.push({
+      id,
+      name,
+      category,
+      location: addressFrom(tags),
+      phone: phone.phone,
+      wa: phone.wa,
+      isMobile: phone.isMobile,
+      website,
+      source: "https://www.openstreetmap.org/" + element.type + "/" + element.id,
+      sourceProvider: "OpenStreetMap",
+      service: category === "Conciergerie"
+        ? "Maintenance technique pour locations et conciergeries"
+        : category === "Riad"
+          ? "Maintenance préventive et dépannage pour riads/hôtels"
+          : category === "Immobilier"
+            ? "Maintenance des biens et logements gérés"
+            : "Climatisation, froid commercial, électricité et plomberie",
+      priority: phone.isMobile ? "High" : "Medium",
+      status: "new",
+      addedAt: new Date().toISOString().slice(0, 10),
+      phoneSource: "public_openstreetmap_listing",
+      phoneVerified: false,
+      whatsappVerified: false
+    });
   }
-  console.log(added.length
-    ? `Added ${added.length} new leads to leads.json (total: ${updated.length}).`
-    : `No new unique leads found. leads.json remains at ${updated.length} leads.`);
+
+  const updated = [...candidates, ...existing];
+  fs.writeFileSync(LEADS_FILE, JSON.stringify(updated, null, 2) + "\\n", "utf8");
+  console.log("Public map listings scanned: " + elements.length);
+  console.log("New unique businesses with valid Moroccan phone numbers: " + candidates.length);
+  console.log("Existing leads preserved: " + existing.length);
+  console.log("Total records ready for private Firestore sync: " + updated.length);
+  if (!candidates.length) {
+    console.log("No new phone-bearing businesses were found today. Existing records were preserved.");
+  }
 }
 
-main().catch((err) => {
-  console.error("Daily lead fetch failed:", err);
+main().catch(error => {
+  console.error("Daily lead search failed:", error.message);
   process.exit(1);
 });
