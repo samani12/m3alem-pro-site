@@ -7,24 +7,18 @@ import fs from "node:fs";
 import path from "node:path";
 
 const LEADS_FILE = path.resolve("leads.json");
-const BBOX = "31.48,-8.15,31.78,-7.75"; // south,west,north,east — Marrakech area
+const BBOX = "31.48,-8.15,31.78,-7.75";
 const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
-
-const QUERY = `[out:json][timeout:60];
-(
-  nwr["phone"]( ${BBOX} );
-  nwr["contact:phone"]( ${BBOX} );
-);
-out center tags;`;
+const QUERY = '[out:json][timeout:60];(nwr["phone"](' + BBOX + ');nwr["contact:phone"](' + BBOX + '););out center tags;';
 
 function normalizeMoroccanPhone(raw = "") {
-  let digits = String(raw).replace(/\\D/g, "");
+  let digits = String(raw).replace(/\D/g, "");
   if (digits.startsWith("00212")) digits = digits.slice(2);
   else if (digits.startsWith("0") && digits.length === 10) digits = "212" + digits.slice(1);
-  if (!/^212[567]\\d{8}$/.test(digits)) return null;
+  if (!/^212[567]\d{8}$/.test(digits)) return null;
   const isMobile = digits.startsWith("2126") || digits.startsWith("2127");
   return { phone: "+" + digits, wa: isMobile ? digits : "", isMobile };
 }
@@ -36,9 +30,9 @@ function categoryFor(tags = {}) {
   const shop = tags.shop || "";
   if (["hotel", "guest_house", "hostel", "motel", "apartment"].includes(tourism)) return "Riad";
   if (["restaurant", "cafe"].includes(amenity)) return "Restaurant";
-  if (["estate_agent", "property_management", "real_estate"].includes(office) ||
+  if (["property_management", "travel_agent"].includes(office) || amenity === "travel_agent") return "Conciergerie";
+  if (["estate_agent", "real_estate"].includes(office) ||
       ["estate_agent", "real_estate"].includes(shop)) return "Immobilier";
-  if (["travel_agent", "property_management"].includes(office) || tags.amenity === "travel_agent") return "Conciergerie";
   return "";
 }
 
@@ -83,7 +77,7 @@ function addressFrom(tags) {
 async function main() {
   console.log("Searching public OpenStreetMap business listings around Marrakech.");
   const existing = readExisting();
-  const seenPhones = new Set(existing.map(item => String(item.wa || item.phone || "").replace(/\\D/g, "")).filter(Boolean));
+  const seenPhones = new Set(existing.map(item => String(item.wa || item.phone || "").replace(/\D/g, "")).filter(Boolean));
   const seenIds = new Set(existing.map(item => String(item.id || "")));
   const elements = await fetchOverpass();
   const candidates = [];
@@ -93,22 +87,15 @@ async function main() {
     const category = categoryFor(tags);
     const name = String(tags.name || tags["name:fr"] || "").trim();
     if (!category || !name) continue;
-
-    const phoneRaw = tags["contact:phone"] || tags.phone || "";
-    const phone = normalizeMoroccanPhone(phoneRaw);
+    const phone = normalizeMoroccanPhone(tags["contact:phone"] || tags.phone || "");
     if (!phone) continue;
 
     const id = "osm-" + element.type + "-" + element.id;
-    const phoneKey = phone.phone.replace(/\\D/g, "");
+    const phoneKey = phone.phone.replace(/\D/g, "");
     if (seenIds.has(id) || seenPhones.has(phoneKey)) continue;
     seenIds.add(id);
     seenPhones.add(phoneKey);
 
-    const center = element.center || element;
-    const coords = Number.isFinite(center.lat) && Number.isFinite(center.lon)
-      ? "&ll=" + center.lat + "," + center.lon
-      : "";
-    const website = tags.website || tags["contact:website"] || "";
     candidates.push({
       id,
       name,
@@ -117,7 +104,7 @@ async function main() {
       phone: phone.phone,
       wa: phone.wa,
       isMobile: phone.isMobile,
-      website,
+      website: tags.website || tags["contact:website"] || "",
       source: "https://www.openstreetmap.org/" + element.type + "/" + element.id,
       sourceProvider: "OpenStreetMap",
       service: category === "Conciergerie"
@@ -137,14 +124,12 @@ async function main() {
   }
 
   const updated = [...candidates, ...existing];
-  fs.writeFileSync(LEADS_FILE, JSON.stringify(updated, null, 2) + "\\n", "utf8");
+  fs.writeFileSync(LEADS_FILE, JSON.stringify(updated, null, 2) + "\n", "utf8");
   console.log("Public map listings scanned: " + elements.length);
   console.log("New unique businesses with valid Moroccan phone numbers: " + candidates.length);
   console.log("Existing leads preserved: " + existing.length);
   console.log("Total records ready for private Firestore sync: " + updated.length);
-  if (!candidates.length) {
-    console.log("No new phone-bearing businesses were found today. Existing records were preserved.");
-  }
+  if (!candidates.length) console.log("No new phone-bearing businesses were found today. Existing records were preserved.");
 }
 
 main().catch(error => {
