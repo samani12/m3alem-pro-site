@@ -99,12 +99,23 @@ export async function runSearch({apiKey=process.env.SERPAPI_KEY, date=new Date()
   const outPath=path.join(root,"agents/output/new-leads.json");
   const logPath=path.join(root,"agents/logs/search.jsonl");
   const existing=readJson(leadsPath,[]);
-  const state=readJson(statePath,{version:1,hashes:[]});
+  const state=readJson(statePath,{version:1,hashes:[],request_usage:{}});
   const seen=new Set(Array.isArray(state.hashes)?state.hashes:[]);
   for (const lead of Array.isArray(existing)?existing:[]) for (const key of fingerprintKeys(lead)) seen.add(key);
-  const queries=selectQueries(date);
+  const dayKey=date.toISOString().slice(0,10);
+  const usage={...(state.request_usage||{})};
+  const used=Math.max(0,Math.min(MAX_REQUESTS,Number(usage[dayKey])||0));
+  const queries=selectQueries(date).slice(0,Math.max(0,MAX_REQUESTS-used));
   const added=[], counts={received:0,no_official_website:0,duplicates:0};
+  fs.mkdirSync(path.dirname(outPath),{recursive:true});
+  fs.mkdirSync(path.dirname(statePath),{recursive:true});
+  fs.mkdirSync(path.dirname(logPath),{recursive:true});
   for (const query of queries) {
+    // Reserve the request before calling the provider so failures do not allow a retry to exceed the daily cap.
+    usage[dayKey]=used+queries.indexOf(query)+1;
+    const cutoff=new Date(date);cutoff.setUTCDate(cutoff.getUTCDate()-31);
+    const retained=Object.fromEntries(Object.entries(usage).filter(([day])=>day>=cutoff.toISOString().slice(0,10)));
+    fs.writeFileSync(statePath,JSON.stringify({version:1,hashes:[...seen],request_usage:retained},null,2)+"\\n");
     const url=new URL("https://serpapi.com/search.json");
     url.searchParams.set("engine","google_maps");url.searchParams.set("q",query.q);
     url.searchParams.set("ll","@31.6295,-7.9811,13z");url.searchParams.set("hl","fr");
