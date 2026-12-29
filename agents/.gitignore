@@ -1,0 +1,5 @@
+output/*
+logs/*.jsonl
+state/*.runtime.json
+!output/.gitkeep
+!logs/.gitkeep
