@@ -1,19 +1,19 @@
-name: M3ALEM-PRO Daily Lead Finder
+name: M3ALEM-PRO Daily Agents
 
 on:
   schedule:
-    - cron: "0 8 * * *" # 08:00 UTC; Morocco local time may shift seasonally
+    - cron: "0 8 * * *" # Daily 08:00 UTC
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: m3alem-daily-leads
+  group: m3alem-daily-agents
   cancel-in-progress: false
 
 jobs:
-  find-and-sync:
+  agents:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,73 +25,45 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check required secrets
-        id: secrets
+      - name: Prepare private run folders
+        run: |
+          mkdir -p agents/output agents/logs agents/state
+          test -f agents/state/seen-hashes.json || printf '{"version":1,"hashes":[]}\n' > agents/state/seen-hashes.json
+
+      - name: Restore hash-only deduplication cache
+        uses: actions/cache@v4
+        with:
+          path: agents/state/seen-hashes.json
+          key: m3alem-agent-seen-${{ github.run_id }}
+          restore-keys: |
+            m3alem-agent-seen-
+
+      - name: Search official-site candidates
+        if: vars.M3_AGENT_SEARCH_ENABLED != 'false'
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: |
-          if [ -z "$SERPAPI_KEY" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "## Daily lead finder: configuration required" >> "$GITHUB_STEP_SUMMARY"
-            echo "Add repository Actions secrets SERPAPI_KEY and FIREBASE_SERVICE_ACCOUNT_JSON. No lead data was published or sent." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
+          M3_AGENT_SEARCH_ENABLED: ${{ vars.M3_AGENT_SEARCH_ENABLED }}
+        run: node agents/search/search.mjs
 
-      - name: Validate Firebase service account secret
-        if: steps.secrets.outputs.ready == 'true'
+      - name: Prepare French and Arabic drafts
+        if: vars.M3_AGENT_MESSAGES_ENABLED != 'false'
         env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: |
-          node --input-type=module <<'NODE'
-          const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "";
-          function parseServiceAccountSecret(value) {
-            const candidates = [value.trim()];
-            try {
-              const decoded = Buffer.from(value.trim(), "base64").toString("utf8").trim();
-              if (decoded && decoded !== value.trim()) candidates.push(decoded);
-            } catch {}
-            for (const candidate of candidates) {
-              try {
-                const parsed = JSON.parse(candidate);
-                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
-              } catch {}
-            }
-            console.error("FIREBASE_SERVICE_ACCOUNT_JSON must contain the complete service-account JSON file (raw JSON or base64-encoded JSON). The current secret is neither. Replace it with the full JSON file contents; do not paste only the private key.");
-            process.exit(1);
-          }
-          const credentials = parseServiceAccountSecret(raw);
-          const missing = ["project_id", "client_email", "private_key"].filter(key => !credentials[key]);
-          if (missing.length) {
-            console.error("Firebase service-account JSON is missing required fields: " + missing.join(", "));
-            process.exit(1);
-          }
-          if (credentials.project_id !== "gen-lang-client-0583328229") {
-            console.error("Firebase service-account project_id does not match the configured project.");
-            process.exit(1);
-          }
-          console.log("Firebase service-account JSON format and project ID are valid. Secret values were not printed.");
-          NODE
+          M3_AGENT_MESSAGES_ENABLED: ${{ vars.M3_AGENT_MESSAGES_ENABLED }}
+        run: node agents/messages/prepare-drafts.mjs
 
-      - name: Install Google authentication library
-        if: steps.secrets.outputs.ready == 'true'
-        run: npm install --no-save google-auth-library
-
-      - name: Find new Marrakech businesses
-        if: steps.secrets.outputs.ready == 'true'
+      - name: Generate daily report
+        if: vars.M3_AGENT_REPORTS_ENABLED != 'false'
         env:
-          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
-        run: node scripts/fetch_leads.mjs
+          M3_AGENT_REPORTS_ENABLED: ${{ vars.M3_AGENT_REPORTS_ENABLED }}
+        run: node agents/reports/daily-report.mjs
 
-      - name: Sync leads directly to private Firestore
-        if: steps.secrets.outputs.ready == 'true'
-        env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: node scripts/sync_leads_firestore.mjs
-
-      - name: Prepare message drafts (no sending)
-        if: steps.secrets.outputs.ready == 'true'
-        run: |
-          node scripts/prepare_outreach.mjs
-          node --input-type=module -e "import fs from 'node:fs'; const q=JSON.parse(fs.readFileSync('outreach_queue.json','utf8')); console.log('Prepared '+q.unique_valid_phone_leads+' reviewed-message drafts; automatic sending is disabled.');" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload review artifacts and run logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m3alem-agents-${{ github.run_id }}
+          path: |
+            agents/output/
+            agents/logs/
+          if-no-files-found: warn
+          retention-days: 14
