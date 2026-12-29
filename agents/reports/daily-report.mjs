@@ -3,25 +3,27 @@ import path from "node:path";
 const ROOT=process.cwd();
 const read=(p,fallback)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"));}catch{return fallback;}};
 export function buildReport({newLeads=[],drafts=[],existingLeads=[],now=new Date()}={}){
- const due=[];
+ let dueCount=0;
  let followupDataAvailable=false;
  for(const lead of existingLeads){
   if(!lead||typeof lead!=="object")continue;
   const raw=lead.next_follow_up_at||lead.follow_up_at||lead.followUpAt;
   const status=String(lead.status||"").toLowerCase();
-  if(raw||["follow_up_due","relance_due"].includes(status))followupDataAvailable=true;
+  const explicitDue=["follow_up_due","relance_due"].includes(status);
+  if(raw||explicitDue)followupDataAvailable=true;
+  const closed=["done","closed","completed","paid","won","lost"].includes(status);
+  if(explicitDue&&!closed&&!raw)dueCount++;
   if(raw){
    const time=Date.parse(raw);
-   const closed=["done","closed","completed","paid","won","lost"].includes(status);
-   if(Number.isFinite(time)&&time<=now.getTime()&&!closed)due.push({id:String(lead.id||""),name:String(lead.name||""),status:lead.status||"unspecified",due_at:raw});
+   if(Number.isFinite(time)&&time<=now.getTime()&&!closed)dueCount++;
   }
  }
  const date=now.toISOString().slice(0,10);
- return {date,generated_at:now.toISOString(),new_leads_count:newLeads.length,message_drafts_count:drafts.length,followup_data_available:followupDataAvailable,followups_due_count:followupDataAvailable?due.length:null,followups_due:due,notes:followupDataAvailable?[]:["Aucune donnée de relance exploitable trouvée dans leads.json; le nombre de suivis dus n'est pas déterminable."]};
+ return {date,generated_at:now.toISOString(),new_leads_count:newLeads.length,message_drafts_count:drafts.length,followup_data_available:followupDataAvailable,followups_due_count:followupDataAvailable?dueCount:null,privacy:"aggregate_only_no_contact_details"};
 }
 export function toMarkdown(r){
  const follow=r.followup_data_available?String(r.followups_due_count):"Non disponible (champs de suivi absents)";
- return "# Rapport quotidien M3ALEM-PRO — "+r.date+"\n\n- Nouveaux prospects détectés : **"+r.new_leads_count+"**\n- Brouillons de messages préparés : **"+r.message_drafts_count+"**\n- Relances dues : **"+follow+"**\n\n"+(r.followups_due.length?"## Relances à examiner\n"+r.followups_due.map(x=>"- "+(x.name||x.id)+" — "+x.status+" — échéance "+x.due_at).join("\n"):"Aucune relance due confirmée dans les données disponibles.")+"\n\nLes messages restent des brouillons. Aucun message n'a été envoyé.";
+ return "# Rapport quotidien M3ALEM-PRO — "+r.date+"\n\n- Nouveaux prospects détectés : **"+r.new_leads_count+"**\n- Brouillons de messages préparés : **"+r.message_drafts_count+"**\n- Relances dues : **"+follow+"**\n\nLes messages restent des brouillons. Aucun message n'a été envoyé. Les coordonnées et noms ne figurent pas dans ce rapport.";
 }
 export function runReport({root=ROOT,now=new Date()}={}){
  if(process.env.M3_AGENT_REPORTS_ENABLED==="false")return {disabled:true};
