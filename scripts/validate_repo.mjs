@@ -3,16 +3,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
-for (const file of ["scripts/fetch_leads.mjs","scripts/prepare_outreach.mjs","scripts/sync_leads_firestore.mjs"]) {
+for (const file of ["scripts/fetch_leads.mjs","scripts/prepare_outreach.mjs","scripts/sync_leads_firestore.mjs","scripts/export_leads_firestore.mjs"]) {
   if (!fs.existsSync(file)) throw new Error("Missing required script: " + file);
 }
-const leads = JSON.parse(fs.readFileSync("leads.json","utf8"));
-if (!Array.isArray(leads)) throw new Error("leads.json must be an array.");
-for (const lead of leads) {
-  if (!lead || typeof lead !== "object" || !lead.id || !lead.name) {
-    throw new Error("A lead record is missing its id or name.");
-  }
-}
+// Private leads are restored from Firestore into a temporary runner-local file.
+// Never keep a customer/prospect seed file in the public repository.
+if (fs.existsSync("leads.json")) throw new Error("Security check failed: public leads.json must not exist.");
 const config = JSON.parse(fs.readFileSync("firebase.json","utf8"));
 if (!Array.isArray(config.firestore) || !config.firestore.some(x =>
   x.database === "ai-studio-android-opal-6589fff5-381c-4f20-9d48-3fc83519a1ca" &&
@@ -41,4 +37,4 @@ for (const htmlFile of ["leads.html","command-center/index.html"]) {
     fs.rmSync(tempDir,{recursive:true,force:true});
   }
 }
-console.log("Repository validation passed: " + leads.length + " lead seed records; Firebase rules/configuration present.");
+console.log("Repository validation passed: no public lead seed file; Firestore scripts, rules, configuration and inline JavaScript are valid.");
