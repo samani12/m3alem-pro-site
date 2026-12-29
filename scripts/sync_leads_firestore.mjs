@@ -58,7 +58,8 @@ async function upload(lead) {
   if (!lead?.id) return false;
   const id = String(lead.id).replaceAll("/", "_");
   const url = "https://firestore.googleapis.com/v1/projects/" + PROJECT +
-    "/databases/" + DATABASE + "/documents/leads/" + encodeURIComponent(id);
+    "/databases/" + DATABASE + "/documents/leads/" + encodeURIComponent(id) +
+    "?currentDocument.exists=false"; // create only: never overwrite an edited lead
   const res = await fetch(url, {
     method: "PATCH",
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -78,4 +79,4 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: Math.min(5, leads.length) }, worker));
-console.log("Firestore sync complete: " + uploaded + " lead records upserted. Contact details were not printed.");
+console.log("Firestore sync complete: " + uploaded + " new lead records created. Contact details were not printed.");
