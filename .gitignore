@@ -1,5 +1,6 @@
-# Local dependencies and generated files
+# Local dependencies and generated/private business data
 node_modules/
+leads.json
 outreach_queue.json
 lighthouse-reports/
 .env
