@@ -1,17 +1,17 @@
-name: M3ALEM-PRO Secure Leads Migration
+name: M3ALEM-PRO Firestore Leads Verification
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: m3alem-leads-migration
   cancel-in-progress: false
 
 jobs:
-  migrate-verify-remove:
+  verify-firestore-leads:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,10 +21,14 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Confirm source file exists
+      - name: Confirm no public lead file is tracked
         run: |
-          test -s leads.json
-          node -e "const x=require('./leads.json'); if(!Array.isArray(x)||!x.length) process.exit(1); console.log('Source JSON is a non-empty array; record count: '+x.length);"
+          if git ls-files --error-unmatch leads.json >/dev/null 2>&1; then
+            echo "::error::leads.json is still tracked in the public repository."
+            exit 1
+          fi
+          grep -qxF 'leads.json' .gitignore
+          echo "No public leads.json is tracked; ignore rule is present."
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -34,33 +38,24 @@ jobs:
       - name: Install Firebase authentication dependency
         run: npm install --no-save google-auth-library
 
-      - name: Migrate and verify every record in Firestore
+      - name: Export existing leads from private Firestore
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: node scripts/migrate_leads_firestore.mjs
+        run: node scripts/export_leads_firestore.mjs
 
-      - name: Remove public source only after successful verification
+      - name: Verify exported Firestore records
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -- leads.json
-          git add .gitignore
-          git commit -m "security: remove verified lead records from public main branch"
-          git push origin HEAD:main
+          node --input-type=commonjs -e "
+            const leads = require('./leads.json');
+            if (!Array.isArray(leads) || leads.length === 0) {
+              throw new Error('Firestore returned no lead records; verification failed.');
+            }
+            const ids = leads.map(x => String(x?.id ?? '').trim());
+            if (ids.some(id => !id)) throw new Error('A Firestore lead has no ID.');
+            if (new Set(ids).size !== ids.length) throw new Error('Duplicate lead IDs found in Firestore export.');
+            console.log('Firestore verification passed: ' + leads.length + ' records with unique IDs.');
+          "
 
-      - name: Remove the same public file from the development branch
-        run: |
-          git fetch origin develop/m3alem-pro-crm
-          git checkout -B develop/m3alem-pro-crm origin/develop/m3alem-pro-crm
-          if [ -f leads.json ]; then
-            git rm -- leads.json
-          fi
-          touch .gitignore
-          grep -qxF 'leads.json' .gitignore || echo 'leads.json' >> .gitignore
-          git add .gitignore
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "security: remove verified lead records from public development branch"
-            git push origin HEAD:develop/m3alem-pro-crm
-          fi
+      - name: Remove temporary runner-local export
+        if: always()
+        run: rm -f leads.json
