@@ -111,6 +111,7 @@ export async function runSearch({apiKey=process.env.SERPAPI_KEY, date=new Date()
     const response=await fetcher(url,{signal:AbortSignal.timeout(15000)});
     if (!response.ok) throw new Error("Search provider returned HTTP "+response.status);
     const payload=await response.json();
+    if (payload?.error) throw new Error("Search provider error: "+clean(payload.error,180));
     const rows=Array.isArray(payload.local_results)?payload.local_results.slice(0,MAX_RESULTS):[];
     counts.received+=rows.length;
     for (const raw of rows) {
