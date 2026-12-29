@@ -1,0 +1,7 @@
+# M3ALEM-PRO — Firebase MCP server for Codex
+# Requires Node.js/npm and Firebase CLI authentication in the environment running Codex.
+# Never add service-account JSON or API secrets to this file.
+
+[mcp_servers.firebase]
+command = "npx"
+args = ["-y", "firebase-tools@latest", "mcp", "--only", "auth,firestore"]
