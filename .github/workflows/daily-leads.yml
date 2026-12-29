@@ -1,6 +1,10 @@
 name: M3ALEM-PRO Daily Lead Finder
 
 on:
+  push:
+    paths:
+      - "scripts/fetch_leads.mjs"
+      - ".github/workflows/daily-leads.yml"
   schedule:
     - cron: "0 8 * * *" # Daily at 08:00 UTC (09:00 Morocco in UTC+1 periods)
   workflow_dispatch:
