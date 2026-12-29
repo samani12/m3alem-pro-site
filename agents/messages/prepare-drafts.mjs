@@ -10,9 +10,9 @@ export function normalizeMoroccanPhone(value=""){
  return /^212[567]\d{8}$/.test(d)?"+"+d:"";
 }
 export function createDraft(lead){
- const name=clean(lead.name,"Bonjour")||"Bonjour";
- const location=clean(lead.location,"Marrakech")||"Marrakech";
- const category=clean(lead.category,"établissement professionnel")||"établissement professionnel";
+ const name=clean(lead.name,120)||"Bonjour";
+ const location=clean(lead.location,180)||"Marrakech";
+ const category=clean(lead.category,80)||"établissement professionnel";
  const phone=normalizeMoroccanPhone(lead.phone||lead.wa||"");
  const mobile=/^\+212[67]/.test(phone);
  const fr="Bonjour "+name+",\n\nJe suis Karim de M3ALEM-PRO, prestataire de maintenance technique à Marrakech (climatisation, électricité, plomberie, chauffe-eau et électroménager).\n\nNous accompagnons les "+category.toLowerCase()+" pour l'entretien et le dépannage. Nous pouvons étudier un suivi préventif selon vos équipements.\n\nVotre établissement se trouve à "+location+". Seriez-vous la bonne personne à contacter pour les besoins de maintenance ?\n\nMerci pour votre temps.\nKarim — M3ALEM-PRO";
