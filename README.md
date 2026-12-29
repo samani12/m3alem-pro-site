@@ -40,3 +40,12 @@ Le dépôt doit publier depuis la branche `main` et le dossier racine (`/`). Si 
 ## Vérifications automatiques
 
 GitHub Actions vérifie la syntaxe JavaScript, les scripts intégrés des pages de gestion, le JSON des prospects et la configuration Firebase.
+
+
+## Firebase MCP + AI Agent
+
+- Configuration Codex: [`.codex/config.toml`](.codex/config.toml)
+- Installation and safe verification: [`FIREBASE_MCP_SETUP.md`](FIREBASE_MCP_SETUP.md)
+- Official Firebase plugin marketplace: [firebase/agent-skills](https://github.com/firebase/agent-skills)
+
+The Firebase MCP server runs in the local Codex environment; GitHub Pages does not host MCP processes. Do not commit secrets or customer/lead exports to this public repository.
