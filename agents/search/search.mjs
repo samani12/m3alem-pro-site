@@ -98,6 +98,9 @@ export async function runSearch({apiKey=process.env.SERPAPI_KEY, date=new Date()
   const leadsPath=path.join(root,"leads.json");
   const outPath=path.join(root,"agents/output/new-leads.json");
   const logPath=path.join(root,"agents/logs/search.jsonl");
+  fs.mkdirSync(path.dirname(outPath),{recursive:true});
+  fs.mkdirSync(path.dirname(statePath),{recursive:true});
+  fs.mkdirSync(path.dirname(logPath),{recursive:true});
   const existing=readJson(leadsPath,[]);
   const state=readJson(statePath,{version:1,hashes:[],request_usage:{}});
   const seen=new Set(Array.isArray(state.hashes)?state.hashes:[]);
@@ -107,19 +110,22 @@ export async function runSearch({apiKey=process.env.SERPAPI_KEY, date=new Date()
   const used=Math.max(0,Math.min(MAX_REQUESTS,Number(usage[dayKey])||0));
   const queries=selectQueries(date).slice(0,Math.max(0,MAX_REQUESTS-used));
   const added=[], counts={received:0,no_official_website:0,duplicates:0};
-  fs.mkdirSync(path.dirname(outPath),{recursive:true});
-  fs.mkdirSync(path.dirname(statePath),{recursive:true});
-  fs.mkdirSync(path.dirname(logPath),{recursive:true});
+  let reserved=used;
   for (const query of queries) {
-    // Reserve the request before calling the provider so failures do not allow a retry to exceed the daily cap.
-    usage[dayKey]=used+queries.indexOf(query)+1;
+    // Reserve before the network call. A failed request still counts against today's ceiling.
+    reserved++;
+    usage[dayKey]=reserved;
     const cutoff=new Date(date);cutoff.setUTCDate(cutoff.getUTCDate()-31);
-    const retained=Object.fromEntries(Object.entries(usage).filter(([day])=>day>=cutoff.toISOString().slice(0,10)));
-    fs.writeFileSync(statePath,JSON.stringify({version:1,hashes:[...seen],request_usage:retained},null,2)+"\\n");
+    const cutoffDay=cutoff.toISOString().slice(0,10);
+    const retained=Object.fromEntries(Object.entries(usage).filter(([day])=>day>=cutoffDay));
+    fs.writeFileSync(statePath,JSON.stringify({version:1,hashes:[...seen],request_usage:retained},null,2)+"\n");
     const url=new URL("https://serpapi.com/search.json");
-    url.searchParams.set("engine","google_maps");url.searchParams.set("q",query.q);
-    url.searchParams.set("ll","@31.6295,-7.9811,13z");url.searchParams.set("hl","fr");
-    url.searchParams.set("num",String(MAX_RESULTS));url.searchParams.set("api_key",apiKey);
+    url.searchParams.set("engine","google_maps");
+    url.searchParams.set("q",query.q);
+    url.searchParams.set("ll","@31.6295,-7.9811,13z");
+    url.searchParams.set("hl","fr");
+    url.searchParams.set("num",String(MAX_RESULTS));
+    url.searchParams.set("api_key",apiKey);
     const response=await fetcher(url,{signal:AbortSignal.timeout(15000)});
     if (!response.ok) throw new Error("Search provider returned HTTP "+response.status);
     const payload=await response.json();
@@ -135,16 +141,14 @@ export async function runSearch({apiKey=process.env.SERPAPI_KEY, date=new Date()
       added.push(candidate);
     }
   }
-  fs.mkdirSync(path.dirname(outPath),{recursive:true});
-  fs.mkdirSync(path.dirname(statePath),{recursive:true});
-  fs.mkdirSync(path.dirname(logPath),{recursive:true});
-  fs.writeFileSync(outPath,JSON.stringify({generated_at:date.toISOString(),requests:queries.length,request_limit:MAX_REQUESTS,results:added.length,leads:added},null,2)+"\n");
-  fs.writeFileSync(statePath,JSON.stringify({version:1,hashes:[...seen]},null,2)+"\n");
-  const log={at:date.toISOString(),agent:"search",requests:queries.length,received:counts.received,rejected_without_official_website:counts.no_official_website,duplicates:counts.duplicates,added:added.length};
+  const cutoffDay=new Date(date.getTime()-31*86400000).toISOString().slice(0,10);
+  const retained=Object.fromEntries(Object.entries(usage).filter(([day])=>day>=cutoffDay));
+  fs.writeFileSync(outPath,JSON.stringify({generated_at:date.toISOString(),requests:queries.length,request_limit:MAX_REQUESTS,daily_requests_used:used+queries.length,results:added.length,leads:added},null,2)+"\n");
+  fs.writeFileSync(statePath,JSON.stringify({version:1,hashes:[...seen],request_usage:retained},null,2)+"\n");
+  const log={at:date.toISOString(),agent:"search",requests:queries.length,daily_requests_used:used+queries.length,daily_request_limit:MAX_REQUESTS,received:counts.received,rejected_without_official_website:counts.no_official_website,duplicates:counts.duplicates,added:added.length};
   fs.appendFileSync(logPath,JSON.stringify(log)+"\n");
   return log;
 }
-
 if (process.argv[1] && import.meta.url === new URL("file://"+path.resolve(process.argv[1])).href) {
   runSearch().then(result=>console.log(JSON.stringify(result))).catch(error=>{console.error("Search agent stopped:",error.message);process.exitCode=1;});
 }
