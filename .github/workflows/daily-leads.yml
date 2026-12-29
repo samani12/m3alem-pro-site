@@ -2,7 +2,7 @@ name: M3ALEM-PRO Daily Lead Finder
 
 on:
   schedule:
-    - cron: "0 8 * * *" # 08:00 UTC; Morocco local time may shift seasonally
+    - cron: "0 8 * * *" # Daily at 08:00 UTC (09:00 Morocco in UTC+1 periods)
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   find-and-sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,43 +25,31 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check required secrets
-        id: secrets
-        env:
-          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: |
-          if [ -z "$SERPAPI_KEY" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "## Daily lead finder: configuration required" >> "$GITHUB_STEP_SUMMARY"
-            echo "Add repository Actions secrets SERPAPI_KEY and FIREBASE_SERVICE_ACCOUNT_JSON. No lead data was published or sent." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Validate Firebase service account secret
-        if: steps.secrets.outputs.ready == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
           node --input-type=module <<'NODE'
           const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "";
-          function parseServiceAccountSecret(value) {
-            const candidates = [value.trim()];
+          const candidates = [raw.trim()];
+          try {
+            const decoded = Buffer.from(raw.trim(), "base64").toString("utf8").trim();
+            if (decoded && decoded !== raw.trim()) candidates.push(decoded);
+          } catch {}
+          let credentials;
+          for (const candidate of candidates) {
             try {
-              const decoded = Buffer.from(value.trim(), "base64").toString("utf8").trim();
-              if (decoded && decoded !== value.trim()) candidates.push(decoded);
+              const parsed = JSON.parse(candidate);
+              if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                credentials = parsed;
+                break;
+              }
             } catch {}
-            for (const candidate of candidates) {
-              try {
-                const parsed = JSON.parse(candidate);
-                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
-              } catch {}
-            }
-            console.error("FIREBASE_SERVICE_ACCOUNT_JSON must contain the complete service-account JSON file (raw JSON or base64-encoded JSON). The current secret is neither. Replace it with the full JSON file contents; do not paste only the private key.");
+          }
+          if (!credentials) {
+            console.error("FIREBASE_SERVICE_ACCOUNT_JSON is missing or is not a complete service-account JSON document.");
             process.exit(1);
           }
-          const credentials = parseServiceAccountSecret(raw);
           const missing = ["project_id", "client_email", "private_key"].filter(key => !credentials[key]);
           if (missing.length) {
             console.error("Firebase service-account JSON is missing required fields: " + missing.join(", "));
@@ -75,29 +63,29 @@ jobs:
           NODE
 
       - name: Install Google authentication library
-        if: steps.secrets.outputs.ready == 'true'
         run: npm install --no-save google-auth-library
 
       - name: Restore existing leads from private Firestore for deduplication
-        if: steps.secrets.outputs.ready == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node scripts/export_leads_firestore.mjs
 
-      - name: Find new Marrakech businesses
-        if: steps.secrets.outputs.ready == 'true'
-        env:
-          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      - name: Find new Marrakech businesses from free public map data
         run: node scripts/fetch_leads.mjs
 
-      - name: Sync leads directly to private Firestore
-        if: steps.secrets.outputs.ready == 'true'
+      - name: Sync new leads directly to private Firestore
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node scripts/sync_leads_firestore.mjs
 
       - name: Prepare message drafts (no sending)
-        if: steps.secrets.outputs.ready == 'true'
         run: |
           node scripts/prepare_outreach.mjs
           node --input-type=module -e "import fs from 'node:fs'; const q=JSON.parse(fs.readFileSync('outreach_queue.json','utf8')); console.log('Prepared '+q.unique_valid_phone_leads+' reviewed-message drafts; automatic sending is disabled.');" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish daily summary
+        run: |
+          echo "## M3ALEM-PRO daily lead search" >> "$GITHUB_STEP_SUMMARY"
+          echo "Search source: OpenStreetMap public business data (free; no SerpAPI key)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Lead records were synchronized to the private Firestore database." >> "$GITHUB_STEP_SUMMARY"
+          echo "Phone and WhatsApp availability are not treated as independently verified." >> "$GITHUB_STEP_SUMMARY"
