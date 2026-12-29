@@ -20,7 +20,7 @@ Find new Marrakech-area riads, hotels, cafés, restaurants, and conciergeries fo
 - GitHub Actions cache for hash-only deduplication.
 
 ## Request limits
-- Maximum 3 API requests per run/day.
+- Maximum 3 API requests per UTC calendar day, shared across scheduled and manual runs via the hash-only cache.
 - Maximum 20 results requested per query.
 - HTTP timeout 15 seconds per request.
 - No retries that increase the daily request count.
