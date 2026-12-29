@@ -203,6 +203,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
 
     <div class="stats">
       <div class="stat-card"><div class="label">مجموع الزبائن (Leads)</div><div class="value" id="stat-total">0</div></div>
+      <div class="stat-card"><div class="label">زبناء جداد اليوم</div><div class="value" id="stat-new-today">0</div></div>
       <div class="stat-card"><div class="label">أولوية عالية (High)</div><div class="value" id="stat-high">0</div></div>
       <div class="stat-card"><div class="label">أرقام واتساب / موبايل</div><div class="value" id="stat-mobile">0</div></div>
       <div class="stat-card"><div class="label">تم التواصل معهم</div><div class="value" id="stat-contacted">0</div></div>
@@ -415,6 +416,8 @@ https://samani12.github.io/m3alem-pro-site/`;
       const leads = getLeads();
       const statuses = getStatuses();
       document.getElementById('stat-total').textContent = leads.length;
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('stat-new-today').textContent = leads.filter(l => String(l.addedAt || '').slice(0, 10) === today).length;
       document.getElementById('stat-high').textContent = leads.filter(l => l.priority === 'High').length;
       document.getElementById('stat-mobile').textContent = leads.filter(l => l.isMobile).length;
       document.getElementById('stat-contacted').textContent = leads.filter(l => (statuses[l.id] || 'new') !== 'new').length;
