@@ -10,3 +10,4 @@ lighthouse-reports/
 firebase-service-account*.json
 service-account*.json
 *-service-account*.json
+leads.json
