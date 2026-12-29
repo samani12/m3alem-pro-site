@@ -78,6 +78,12 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: npm install --no-save google-auth-library
 
+      - name: Restore existing leads from private Firestore for deduplication
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/export_leads_firestore.mjs
+
       - name: Find new Marrakech businesses
         if: steps.secrets.outputs.ready == 'true'
         env:
