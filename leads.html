@@ -283,140 +283,9 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
   </div>
 
   <script>
-    const INITIAL_LEADS = [
-      {
-        id: "all-in",
-        name: "ALL-IN CONCIERGERIE",
-        category: "Conciergerie",
-        location: "Marrakech",
-        phone: "+212 720 609 128",
-        wa: "212720609128",
-        isMobile: true,
-        source: "https://www.all-in-conciergerie.com/",
-        service: "Contrat maintenance Airbnb (Clim, Plomberie, Électricité, Serrure connectée)",
-        priority: "High"
-      },
-      {
-        id: "yo-maroc",
-        name: "Yo Maroc Conciergerie",
-        category: "Conciergerie",
-        location: "Marrakech",
-        phone: "+212 666 034 291",
-        wa: "212666034291",
-        isMobile: true,
-        source: "https://www.yomaroc.com/",
-        service: "Maintenance préventive & dépannage rapide 24/7 pour logements saisonniers",
-        priority: "High"
-      },
-      {
-        id: "dar-alhambra",
-        name: "Riad Dar Alhambra",
-        category: "Riad",
-        location: "Médina, Marrakech",
-        phone: "+212 663 532 570",
-        wa: "212663532570",
-        isMobile: true,
-        source: "https://daralhambra.com/fr/contact/",
-        service: "Climatisation, chauffe-eau, plomberie & électricité pour chambres riad",
-        priority: "High"
-      },
-      {
-        id: "riad-elisa",
-        name: "Riad Elisa & Spa",
-        category: "Riad",
-        location: "Laksour, Médina",
-        phone: "+212 666 958 415",
-        wa: "212666958415",
-        isMobile: true,
-        source: "https://www.riad-elisa.com/contact",
-        service: "Entretien Clim, chauffe-eau, spa/plomberie & dépannage 7j/7",
-        priority: "High"
-      },
-      {
-        id: "riad-explore",
-        name: "Riad Explore",
-        category: "Riad",
-        location: "Riad Zitoun Lakdim, Médina",
-        phone: "+212 668 689 158",
-        wa: "212668689158",
-        isMobile: true,
-        source: "https://www.riadexplore.com/contact",
-        service: "Maintenance multitechnique, climatisation & plomberie",
-        priority: "High"
-      },
-      {
-        id: "pensee",
-        name: "Pensée Café & Restaurant",
-        category: "Restaurant",
-        location: "Guéliz, Marrakech",
-        phone: "+212 663 308 977",
-        wa: "212663308977",
-        isMobile: true,
-        source: "https://penseemarrakech.com/contact/",
-        service: "Froid commercial, climatisation, électricité & plomberie cuisine",
-        priority: "High"
-      },
-      {
-        id: "lily-billy",
-        name: "Lily Billy — Coffee & Restaurant",
-        category: "Restaurant",
-        location: "Guéliz, Marrakech",
-        phone: "+212 657 092 589",
-        wa: "212657092589",
-        isMobile: true,
-        source: "https://lilybilly.ma/contact/",
-        service: "Maintenance clim, réfrigération & dépannage électrique",
-        priority: "High"
-      },
-      {
-        id: "stars-hotel",
-        name: "Stars Hotel & Spa",
-        category: "Riad",
-        location: "Guéliz, Marrakech",
-        phone: "+212 524 437 276",
-        wa: "",
-        isMobile: false,
-        source: "https://penseemarrakech.com/contact/",
-        service: "Contrat maintenance hôtel (Clim, thermique, plomberie, électricité)",
-        priority: "Medium"
-      },
-      {
-        id: "al-ksar",
-        name: "Riad Al Ksar & Spa",
-        category: "Riad",
-        location: "Hay Salam, Médina",
-        phone: "+212 524 381 212",
-        wa: "",
-        isMobile: false,
-        source: "https://www.alksar.com/en/contact-2/",
-        service: "Climatisation, chauffe-eau & entretien technique riad",
-        priority: "Medium"
-      },
-      {
-        id: "dar-nimbus",
-        name: "Riad Spa Dar Nimbus",
-        category: "Riad",
-        location: "Bab Taghzout, Médina",
-        phone: "+212 524 385 857",
-        wa: "",
-        isMobile: false,
-        source: "https://www.riaddarnimbus.com/contact",
-        service: "Maintenance clim, plomberie & électricité",
-        priority: "Medium"
-      },
-      {
-        id: "mluxury",
-        name: "MLuxury Immobilier Marrakech",
-        category: "Immobilier",
-        location: "Guéliz, Marrakech",
-        phone: "+212 524 436 911",
-        wa: "",
-        isMobile: false,
-        source: "https://mluxury.ma/contact/",
-        service: "Partenariat technique pour appartements et villas gérés",
-        priority: "Medium"
-      }
-    ];
+    // Public seed contacts were removed after the verified Firestore migration.
+    // The Lead Center now loads its records from the authenticated Firestore collection.
+    const INITIAL_LEADS = [];
 
     let lang = 'darija';
     let filter = 'all';
@@ -439,17 +308,9 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     }
 
     async function loadAutoLeads() {
-      try {
-        const response = await fetch('./leads.json?ts=' + Date.now(), { cache: 'no-store' });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const data = await response.json();
-        AUTO_LEADS = Array.isArray(data) ? data : [];
-        render();
-      } catch (error) {
-        console.error('Could not load leads.json:', error);
-        document.getElementById('aiParseMsg').textContent =
-          '⚠️ تعذر تحميل العملاء الآليين. تأكد من نشر leads.json مع GitHub Pages.';
-      }
+      // leads.json was intentionally removed from the public repository.
+      // New and migrated leads are loaded from Firestore after owner authentication.
+      AUTO_LEADS = [];
     }
 
     function escapeHtml(value) {
