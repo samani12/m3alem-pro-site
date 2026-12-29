@@ -24,5 +24,10 @@ jobs:
           node --check scripts/prepare_outreach.mjs
           node --check scripts/sync_leads_firestore.mjs
           node --check scripts/validate_repo.mjs
+          node --check agents/search/search.mjs
+          node --check agents/messages/prepare-drafts.mjs
+          node --check agents/reports/daily-report.mjs
       - name: Validate repository configuration
         run: node scripts/validate_repo.mjs
+      - name: Test phase 1 agents
+        run: node --test agents/search/tests/*.test.mjs agents/messages/tests/*.test.mjs agents/reports/tests/*.test.mjs
