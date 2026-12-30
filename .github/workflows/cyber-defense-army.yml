@@ -1,0 +1,47 @@
+name: M3ALEM-PRO Cyber Defense Army
+
+on:
+  push:
+    branches:
+      - "security/**"
+    paths:
+      - "scripts/cyber_defense_audit.mjs"
+      - "tests/cyber_defense_audit.test.mjs"
+      - ".github/workflows/cyber-defense-army.yml"
+      - "firestore.rules"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyber-defense-army-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-defense:
+    name: Read-only security baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated security branch
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Run audit tests
+        run: node --test tests/cyber_defense_audit.test.mjs
+      - name: Run read-only repository audit
+        run: node scripts/cyber_defense_audit.mjs
+      - name: Upload sanitized aggregate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyber-defense-summary
+          path: cyber-defense-report.json
+          if-no-files-found: ignore
+          retention-days: 7
