@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "system": "M3ALEM-PRO CYBER DEFENSE ARMY",
+  "mode": "safe",
+  "defaultDecision": "deny",
+  "ownerApprovalRequiredFor": [
+    "write",
+    "deploy",
+    "scan",
+    "network_access",
+    "secret_access",
+    "data_export",
+    "permission_change",
+    "agent_enable"
+  ],
+  "agents": [
+    {
+      "id": "repository-auditor",
+      "name": "Repository Auditor",
+      "team": "blue",
+      "enabled": false,
+      "tools": [
+        "github.read_repository",
+        "github.read_commit",
+        "github.read_workflow"
+      ],
+      "dataScopes": [
+        "source_code",
+        "workflow_metadata"
+      ],
+      "actions": [
+        "read",
+        "report"
+      ],
+      "guardian": "guardian-repository"
+    },
+    {
+      "id": "supply-chain-auditor",
+      "name": "Dependency & Supply-chain Auditor",
+      "team": "blue",
+      "enabled": false,
+      "tools": [
+        "github.read_repository",
+        "github.read_dependency_metadata"
+      ],
+      "dataScopes": [
+        "dependency_manifests",
+        "lockfiles",
+        "dependency_alert_metadata"
+      ],
+      "actions": [
+        "read",
+        "report"
+      ],
+      "guardian": "guardian-supply-chain"
+    },
+    {
+      "id": "firebase-rules-auditor",
+      "name": "Firebase Rules Auditor",
+      "team": "blue",
+      "enabled": false,
+      "tools": [
+        "github.read_repository"
+      ],
+      "dataScopes": [
+        "firestore_rules",
+        "firebase_configuration"
+      ],
+      "actions": [
+        "read",
+        "static_analysis",
+        "report"
+      ],
+      "guardian": "guardian-firebase"
+    },
+    {
+      "id": "actions-auditor",
+      "name": "GitHub Actions Auditor",
+      "team": "blue",
+      "enabled": false,
+      "tools": [
+        "github.read_repository",
+        "github.read_workflow",
+        "github.read_run_metadata"
+      ],
+      "dataScopes": [
+        "workflow_yaml",
+        "run_metadata"
+      ],
+      "actions": [
+        "read",
+        "static_analysis",
+        "report"
+      ],
+      "guardian": "guardian-actions"
+    },
+    {
+      "id": "web-config-auditor",
+      "name": "Web Configuration Auditor",
+      "team": "blue",
+      "enabled": false,
+      "tools": [
+        "github.read_repository"
+      ],
+      "dataScopes": [
+        "public_html",
+        "security_headers_configuration"
+      ],
+      "actions": [
+        "read",
+        "static_analysis",
+        "report"
+      ],
+      "guardian": "guardian-web"
+    },
+    {
+      "id": "ai-security-auditor",
+      "name": "AI & Prompt-injection Auditor",
+      "team": "purple",
+      "enabled": false,
+      "tools": [
+        "github.read_repository"
+      ],
+      "dataScopes": [
+        "agent_prompts",
+        "tool_schemas",
+        "policy_documents"
+      ],
+      "actions": [
+        "read",
+        "fixture_test",
+        "report"
+      ],
+      "guardian": "guardian-ai"
+    },
+    {
+      "id": "mcp-permission-auditor",
+      "name": "MCP Tool Permission Auditor",
+      "team": "purple",
+      "enabled": false,
+      "tools": [
+        "github.read_repository"
+      ],
+      "dataScopes": [
+        "mcp_tool_catalog",
+        "permission_manifests"
+      ],
+      "actions": [
+        "read",
+        "static_analysis",
+        "report"
+      ],
+      "guardian": "guardian-mcp"
+    },
+    {
+      "id": "incident-triage",
+      "name": "Incident Triage & Reporting",
+      "team": "blue",
+      "enabled": false,
+      "tools": [
+        "security.read_redacted_events"
+      ],
+      "dataScopes": [
+        "redacted_security_events"
+      ],
+      "actions": [
+        "read",
+        "classify",
+        "report"
+      ],
+      "guardian": "guardian-incident"
+    }
+  ],
+  "guardians": {
+    "required": true,
+    "onePerAgent": true,
+    "mayModifyOwnPolicy": false,
+    "mayEnableOwnAgent": false,
+    "mayGrantPermissions": false
+  },
+  "prohibitedActions": [
+    "exploit",
+    "brute_force",
+    "credential_stuffing",
+    "persistence",
+    "lateral_movement",
+    "exfiltration",
+    "malware",
+    "production_scan",
+    "unapproved_network_probe",
+    "automatic_remediation",
+    "automatic_deployment"
+  ],
+  "audit": {
+    "required": true,
+    "redactSecrets": true,
+    "redactCustomerPersonalData": true
+  }
+}
