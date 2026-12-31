@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08182b">
+<meta name="description" content="Application M3ALEM-PRO : accès rapide à la gestion, aux prospects et aux services techniques à Marrakech.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>M3ALEM-PRO · Application</title>
+<style>
+:root{color-scheme:dark;--bg:#071321;--panel:#10243b;--line:#29425d;--gold:#d6ad68;--txt:#f3f6fb;--muted:#a9b8ca}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 0,#183653 0,transparent 34%),var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,Arial}
+header{max-width:960px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.brand{font-weight:850;font-size:22px;letter-spacing:.4px}.brand span{color:var(--gold)}.status{font-size:12px;color:var(--muted)}
+main{max-width:960px;margin:auto;padding:24px 18px calc(40px + env(safe-area-inset-bottom))}
+.hero{padding:22px 0 18px}.eyebrow{color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:1.4px;font-weight:750}
+h1{font-size:clamp(27px,6vw,42px);line-height:1.1;margin:9px 0 12px}.intro{color:var(--muted);line-height:1.65;max-width:650px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:13px;margin-top:22px}
+.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(145deg,#132b45,#0d2035);border:1px solid var(--line);border-radius:16px;padding:18px;min-height:145px;transition:transform .15s,border-color .15s}
+.card:active{transform:scale(.985)}.card:hover{border-color:var(--gold)}.ico{font-size:25px}.card h2{font-size:17px;margin:11px 0 5px}.card p{font-size:13px;line-height:1.5;color:var(--muted);margin:0}.arrow{color:var(--gold);font-size:12px;font-weight:700;margin-top:13px;display:block}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.btn{border:1px solid var(--line);border-radius:11px;padding:12px 15px;background:#183653;color:white;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--gold);border-color:var(--gold);color:#142033}
+.notice{margin-top:20px;padding:14px 16px;border:1px solid var(--line);border-radius:13px;color:var(--muted);font-size:12px;line-height:1.6}
+footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(min-width:700px){main{padding-top:34px}.hero{padding-top:28px}}
+</style>
+</head>
+<body>
+<header><div class="brand">M3ALEM<span>-PRO</span></div><div class="status" id="networkStatus">● Connexion en cours…</div></header>
+<main>
+<section class="hero"><div class="eyebrow">Application de gestion · Marrakech</div><h1>Votre activité, au même endroit.</h1><p class="intro">Accédez rapidement à votre espace de gestion, aux prospects et aux outils M3ALEM-PRO. Cette application peut être installée sur l’écran d’accueil de votre téléphone.</p>
+<div class="actions"><button class="btn primary" id="installBtn" hidden>Installer l’application</button><a class="btn" href="../">Voir le site public ↗</a></div></section>
+<section class="grid" aria-label="Modules de l’application">
+<a class="card" href="../command-center/"><div class="ico">📊</div><h2>Tableau de bord</h2><p>Clients, interventions, suivi financier et outils de gestion.</p><span class="arrow">Ouvrir l’espace privé →</span></a>
+<a class="card" href="../leads.html"><div class="ico">🎯</div><h2>Prospects &amp; clients potentiels</h2><p>Consulter les prospects et préparer les prises de contact.</p><span class="arrow">Ouvrir le Lead Center →</span></a>
+<a class="card" href="https://wa.me/212678165375"><div class="ico">💬</div><h2>WhatsApp Business</h2><p>Accéder rapidement aux échanges avec les clients.</p><span class="arrow">Ouvrir WhatsApp →</span></a>
+<a class="card" href="https://maps.google.com/?cid=15014610896810888181"><div class="ico">📍</div><h2>Google Maps</h2><p>Accéder à la fiche locale M3ALEM-PRO.</p><span class="arrow">Ouvrir la fiche →</span></a>
+<a class="card" href="https://www.instagram.com/m3alem_pro/"><div class="ico">📸</div><h2>Instagram</h2><p>Accéder au compte professionnel M3ALEM-PRO.</p><span class="arrow">Ouvrir Instagram →</span></a>
+<a class="card" href="tel:+212678165375"><div class="ico">☎️</div><h2>Appel direct</h2><p>Contacter M3ALEM-PRO par téléphone.</p><span class="arrow">Appeler →</span></a>
+</section>
+<div class="notice" id="offlineNotice">🔒 L’espace de gestion et les données clients restent protégés par leur connexion existante. L’installation de cette application ne copie pas les données sensibles sur le téléphone.</div>
+<footer>M3ALEM-PRO · Application web progressive · Version initiale</footer>
+</main>
+<script>
+let installPrompt=null;
+const installBtn=document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installBtn.hidden=false});
+installBtn.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true});
+window.addEventListener('appinstalled',()=>{installBtn.hidden=true;document.getElementById('offlineNotice').textContent='Application installée sur votre appareil.'});
+function updateNetwork(){document.getElementById('networkStatus').textContent=navigator.onLine?'● En ligne':'● Hors ligne';}
+window.addEventListener('online',updateNetwork);window.addEventListener('offline',updateNetwork);updateNetwork();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body></html>
