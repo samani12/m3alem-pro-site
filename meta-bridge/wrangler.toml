@@ -9,4 +9,3 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 [vars]
 OWNER_ORIGIN = "https://samani12.github.io"
-FIREBASE_WEB_API_KEY = "SET_AS_WORKER_SECRET"
