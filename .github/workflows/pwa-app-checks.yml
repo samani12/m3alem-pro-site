@@ -1,0 +1,28 @@
+name: M3ALEM-PRO PWA checks
+on:
+  push:
+    branches: ["app/**"]
+    paths:
+      - "app/**"
+      - "tests/pwa-app.test.mjs"
+      - ".github/workflows/pwa-app-checks.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "tests/pwa-app.test.mjs"
+      - ".github/workflows/pwa-app-checks.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pwa-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate PWA foundation
+        run: node tests/pwa-app.test.mjs
