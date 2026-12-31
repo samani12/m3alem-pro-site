@@ -1,0 +1,8 @@
+{
+  "name": "m3alem-pro-meta-bridge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
