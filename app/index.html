@@ -12,6 +12,14 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>M3ALEM-PRO · Application</title>
 <style>
+body:not(.m3-authenticated) header,body:not(.m3-authenticated) main{display:none!important}
+#privateGate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#071321}
+#privateGate .gatebox{width:min(100%,420px);padding:24px;background:#10243b;border:1px solid #d6ad68;border-radius:18px;text-align:center}
+#privateGate h2{color:#d6ad68;margin:8px 0}#privateGate p{color:#a9b8ca;line-height:1.5;font-size:13px}
+#privateGate input{display:block;width:100%;padding:12px;margin:8px 0;border-radius:9px;border:1px solid #29425d;background:#091a2c;color:white}
+#privateGate button{padding:11px 14px;margin:5px;border:0;border-radius:9px;background:#d6ad68;color:#142033;font-weight:750}
+#privateGate .secondary{background:#29425d;color:white}#gateMsg{min-height:20px;color:#f0c987;font-size:12px}
+body.m3-authenticated #privateGate{display:none!important}
 :root{color-scheme:dark;--bg:#071321;--panel:#10243b;--line:#29425d;--gold:#d6ad68;--txt:#f3f6fb;--muted:#a9b8ca}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 0,#183653 0,transparent 34%),var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,Arial}
 header{max-width:960px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
@@ -30,7 +38,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 </style>
 </head>
 <body>
-<header><div class="brand">M3ALEM<span>-PRO</span></div><div class="status" id="networkStatus">● Connexion en cours…</div></header>
+<div id="privateGate"><div class="gatebox"><div style="font-size:34px">🔐</div><h2>M3ALEM-PRO · Privé</h2><p>Accès personnel réservé au compte propriétaire vérifié.</p><input id="gateEmail" type="email" value="karimsoftnets1@gmail.com" autocomplete="username" aria-label="Adresse e-mail"><input id="gatePassword" type="password" placeholder="Mot de passe" autocomplete="current-password" aria-label="Mot de passe"><button id="gateLogin">Connexion</button><button id="gateReset" class="secondary">Réinitialiser le mot de passe</button><div id="gateMsg" role="status" aria-live="polite"></div><p>La connexion est vérifiée par Firebase Authentication.</p></div></div>
+<header><div class="brand">M3ALEM<span>-PRO</span></div><div style="display:flex;align-items:center;gap:10px"><div class="status" id="networkStatus">● Connexion en cours…</div><button class="btn" id="gateLogout" type="button">Déconnexion</button></div></header>
 <main>
 <section class="hero"><div class="eyebrow">Application de gestion · Marrakech</div><h1>Votre activité, au même endroit.</h1><p class="intro">Accédez rapidement à votre espace de gestion, aux prospects et aux outils M3ALEM-PRO. Cette application peut être installée sur l’écran d’accueil de votre téléphone.</p>
 <div class="actions"><button class="btn primary" id="installBtn" hidden>Installer l’application</button><a class="btn" href="../">Voir le site public ↗</a></div></section>
@@ -54,5 +63,18 @@ window.addEventListener('appinstalled',()=>{installBtn.hidden=true;document.getE
 function updateNetwork(){document.getElementById('networkStatus').textContent=navigator.onLine?'● En ligne':'● Hors ligne';}
 window.addEventListener('online',updateNetwork);window.addEventListener('offline',updateNetwork);updateNetwork();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+const OWNER="karimsoftnets1@gmail.com";
+const app=initializeApp({apiKey:"AIzaSyD2yuFIXVyTMKtrXYOpkUO5AIhrzcyznw",authDomain:"gen-lang-client-0583328229.firebaseapp.com",projectId:"gen-lang-client-0583328229",storageBucket:"gen-lang-client-0583328229.firebasestorage.app",messagingSenderId:"858632436279",appId:"1:858632436279:web:38970325ac656941605db2"});
+const auth=getAuth(app),msg=document.getElementById("gateMsg"),login=document.getElementById("gateLogin"),reset=document.getElementById("gateReset");
+function say(t){msg.textContent=t}
+function err(e){const map={"auth/invalid-credential":"Email ou mot de passe incorrect.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","auth/operation-not-allowed":"Activez Email/Password dans Firebase Authentication.","auth/unauthorized-domain":"Ajoutez le domaine autorisé dans Firebase Authentication.","auth/network-request-failed":"Vérifiez votre connexion Internet."};return map[e.code]||("Connexion impossible : "+(e.code||e.message||"erreur"))}
+login.addEventListener("click",async()=>{const email=document.getElementById("gateEmail").value.trim().toLowerCase(),password=document.getElementById("gatePassword").value;if(email!==OWNER){say("Seul le compte propriétaire est autorisé.");return}if(!password){say("Saisissez le mot de passe.");return}login.disabled=true;say("Vérification…");try{await setPersistence(auth,browserLocalPersistence);const credential=await signInWithEmailAndPassword(auth,email,password);await credential.user.reload();if(!credential.user.emailVerified){await signOut(auth);say("Vérifiez d'abord votre adresse e-mail.");return}document.body.classList.add("m3-authenticated");say("")}catch(e){say(err(e))}finally{login.disabled=false}});
+reset.addEventListener("click",async()=>{const email=document.getElementById("gateEmail").value.trim().toLowerCase();if(email!==OWNER){say("Adresse du propriétaire requise.");return}reset.disabled=true;try{await sendPasswordResetEmail(auth,email);say("Si le compte existe, un e-mail de réinitialisation a été envoyé.")}catch(e){say(err(e))}finally{reset.disabled=false}});
+document.getElementById("gateLogout").addEventListener("click",async()=>{await signOut(auth);document.body.classList.remove("m3-authenticated");document.getElementById("gatePassword").value=""});
+onAuthStateChanged(auth,async user=>{if(!user){document.body.classList.remove("m3-authenticated");return}try{await user.reload();if((user.email||"").toLowerCase()!==OWNER||!user.emailVerified){await signOut(auth);document.body.classList.remove("m3-authenticated");say("Compte non autorisé ou e-mail non vérifié.");return}document.body.classList.add("m3-authenticated")}catch(e){document.body.classList.remove("m3-authenticated");say(err(e))}});
 </script>
 </body></html>
