@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "M3ALEM-PRO",
+  "short_name": "M3ALEM-PRO",
+  "description": "Application de gestion et de services M3ALEM-PRO à Marrakech.",
+  "lang": "fr-MA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071321",
+  "theme_color": "#08182b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
