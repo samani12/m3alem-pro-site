@@ -2,66 +2,84 @@
   "project": "M3ALEM-PRO",
   "branch": "agent-army-integration",
   "mode": "self-hosted-open-source-first",
-  "status": "scaffold-and-tasking-ready",
+  "status": "source-audit-complete-runtime-not-connected",
   "coordinator": {
-    "name": "CrewAI (planned)",
-    "role": "task orchestration, dependency management, evidence review and result synthesis"
+    "name": "GitHub Actions + explicit task runner (initial); LangGraph/CrewAI only after POC",
+    "role": "bounded task orchestration, evidence review, approval gates and result synthesis"
   },
   "agents": [
     {
-      "name": "OpenHands (planned)",
-      "role": "principal repository engineer",
-      "access": "isolated feature branches only"
+      "name": "OpenHands (candidate; not installed)",
+      "role": "isolated repository engineering",
+      "access": "disposable workspace and dedicated feature branches; no production secrets"
     },
     {
-      "name": "Security Engineer (role)",
-      "role": "threat modeling, Firebase/Auth review, privacy and secret checks",
-      "access": "read-only first; proposed patches only"
+      "name": "Security Engineer (documented role)",
+      "role": "threat modeling, Firebase/Auth rules, privacy and secret checks",
+      "access": "read-only; proposed patches only"
     },
     {
-      "name": "QA Engineer (role)",
+      "name": "QA Engineer (documented role)",
       "role": "reproduction, regression tests, mobile and accessibility checks",
-      "access": "public site and approved test environment"
+      "access": "public site and synthetic test environment"
     },
     {
-      "name": "SEO Engineer (role)",
-      "role": "technical SEO, sitemap, metadata and structured data",
-      "access": "repository and public pages"
+      "name": "SEO Engineer (documented role)",
+      "role": "technical SEO, sitemap, metadata, schema and Search Console analysis",
+      "access": "read-only repository and authorized analytics"
     },
     {
-      "name": "Growth/Lead Ops Engineer (role)",
+      "name": "Growth/Lead Ops Engineer (documented role)",
       "role": "lead pipeline, consent-aware workflows and KPI definitions",
       "access": "synthetic/test data; no automatic customer outreach"
     },
     {
-      "name": "Browser Use (planned)",
-      "role": "read-only browser QA",
+      "name": "Playwright (preferred deterministic QA; not installed)",
+      "role": "repeatable browser smoke tests",
+      "access": "public site and synthetic test environment"
+    },
+    {
+      "name": "Browser Use (candidate; not connected)",
+      "role": "exploratory read-only browser QA",
       "access": "public site and approved test environment"
     },
     {
-      "name": "Skyvern (optional/planned)",
-      "role": "fallback browser automation for approved test workflows",
+      "name": "Skyvern (deferred)",
+      "role": "fallback browser automation only if Playwright/Browser Use gap is proven",
       "access": "approved test workflows only"
     },
     {
-      "name": "Ollama (planned)",
-      "role": "local model runtime",
-      "access": "internal model endpoint"
+      "name": "Ollama (candidate; not installed)",
+      "role": "local model runtime when host hardware is sufficient",
+      "access": "private internal endpoint only"
     },
     {
-      "name": "GitHub Actions",
-      "role": "CI quality gate",
-      "access": "read-only checks on pull requests"
+      "name": "n8n (deferred)",
+      "role": "business workflow integrations after host and security review",
+      "access": "scoped credentials; human approval for external actions"
+    },
+    {
+      "name": "GitHub Actions (active)",
+      "role": "CI quality gate and scheduled repository workflows",
+      "access": "least-privilege workflow permissions"
     }
   ],
   "training": "agents/ELITE_TRAINING.md",
   "task_backlog": "agents/TASK_BACKLOG.md",
+  "tool_catalog": "agents/TOOL_CATALOG.md",
+  "reports": [
+    "agents/reports/REPOSITORY_MAP.md",
+    "agents/reports/THREAT_MODEL.md",
+    "agents/reports/QA_BASELINE.md",
+    "agents/reports/DEFECT_REGISTER.md",
+    "agents/reports/SEO_AUDIT.md"
+  ],
   "first_tasks": [
-    "MP-001",
-    "MP-002",
-    "MP-003",
-    "MP-004",
-    "MP-005"
+    "MP-006",
+    "MP-007",
+    "MP-008",
+    "MP-011",
+    "MP-015"
   ],
   "approval_required": [
     "production deployment",
@@ -69,9 +87,10 @@
     "customer outreach",
     "payments",
     "deletions",
-    "database migrations"
+    "database migrations",
+    "access to production data"
   ],
-  "secrets_policy": "Never commit secrets, tokens, cookies, passwords, or service-account files.",
+  "secrets_policy": "Never commit secrets, tokens, cookies, passwords, or service-account files. Agent workspaces must not receive production credentials.",
   "runtime_connected": false,
-  "note": "Role assignments and training instructions are documented. External agent runtimes are not installed or connected by this repository commit."
+  "note": "Source-level reports and a curated tool catalog are committed on the isolated branch. External agent runtimes are not installed or connected. A successful code-check workflow run was observed; browser QA and Firebase production state remain unverified."
 }
