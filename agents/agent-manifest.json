@@ -72,7 +72,8 @@
     "agents/reports/THREAT_MODEL.md",
     "agents/reports/QA_BASELINE.md",
     "agents/reports/DEFECT_REGISTER.md",
-    "agents/reports/SEO_AUDIT.md"
+    "agents/reports/SEO_AUDIT.md",
+    "agents/TOOL_RESEARCH_NOTES.md"
   ],
   "first_tasks": [
     "MP-006",
@@ -92,5 +93,6 @@
   ],
   "secrets_policy": "Never commit secrets, tokens, cookies, passwords, or service-account files. Agent workspaces must not receive production credentials.",
   "runtime_connected": false,
-  "note": "Source-level reports and a curated tool catalog are committed on the isolated branch. External agent runtimes are not installed or connected. A successful code-check workflow run was observed; browser QA and Firebase production state remain unverified."
+  "note": "Source-level reports and a curated tool catalog are committed on the isolated branch. External agent runtimes are not installed or connected. A successful code-check workflow run was observed; browser QA and Firebase production state remain unverified.",
+  "tool_research_status": "official-docs-reviewed; dedicated runtime and full hardware benchmark pending"
 }
