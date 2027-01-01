@@ -3,21 +3,32 @@
 Branch: `agent-army-integration`
 Rule: all work is isolated from `main`; tasks move to verified only with evidence.
 
+## Execution status — 2027-01-01
+
+| ID | Status | Evidence |
+|---|---|---|
+| MP-001 | Partially complete | `agents/reports/REPOSITORY_MAP.md`; source paths mapped; local runtime and some dependencies remain unknown |
+| MP-002 | Source review complete; tests pending | `agents/reports/THREAT_MODEL.md`; no live Firebase or penetration test |
+| MP-003 | Partially complete | `agents/reports/QA_BASELINE.md`; GitHub Actions code-check run #135 succeeded; other suites not yet verified |
+| MP-004 | Source-level findings recorded | `agents/reports/DEFECT_REGISTER.md`; no live browser defects claimed |
+| MP-005 | Source-level audit recorded | `agents/reports/SEO_AUDIT.md`; no live Search Console/ranking data |
+| MP-015 | Initial tool shortlist recorded | `agents/TOOL_CATALOG.md`; hardware/licensing/current maintenance validation and research report pending |
+
 ## Sprint 0 — Baseline and safe foundations
 
 | ID | Priority | Owner | Task | Deliverable | Acceptance |
 |---|---|---|---|---|---|
-| MP-001 | P0 | Coordinator + QA | Map repository, routes, data flows, dependencies, current CI and deployment | `agents/reports/REPOSITORY_MAP.md` | Every claim links to a file/path or is marked unknown |
-| MP-002 | P0 | Security | Threat model Command Center, Lead Center, Firebase Auth and Firestore | `agents/reports/THREAT_MODEL.md` | Assets, trust boundaries, threats, mitigations and residual risks listed |
-| MP-003 | P0 | QA | Establish baseline checks and critical user journeys | `agents/reports/QA_BASELINE.md` | Reproducible test commands and pass/fail evidence |
-| MP-004 | P1 | Principal Engineer | Identify and rank broken links, console errors, form issues and mobile defects | `agents/reports/DEFECT_REGISTER.md` | Each defect has steps, impact, evidence and priority |
-| MP-005 | P1 | SEO | Audit metadata, canonical URLs, sitemap, robots and structured data | `agents/reports/SEO_AUDIT.md` | No invented business facts; issues mapped to exact pages |
+| MP-001 | P0 | Coordinator + QA | Map repository, routes, data flows, dependencies, current CI and deployment | `agents/reports/REPOSITORY_MAP.md` | Partially complete; remaining unknowns explicitly listed |
+| MP-002 | P0 | Security | Threat model Command Center, Lead Center, Firebase Auth and Firestore | `agents/reports/THREAT_MODEL.md` | Source review complete; emulator/live validation pending |
+| MP-003 | P0 | QA | Establish baseline checks and critical user journeys | `agents/reports/QA_BASELINE.md` | One code-check run passed; full journey matrix pending |
+| MP-004 | P1 | Principal Engineer | Identify and rank broken links, console errors, form issues and mobile defects | `agents/reports/DEFECT_REGISTER.md` | Source-level findings only; browser confirmation pending |
+| MP-005 | P1 | SEO | Audit metadata, canonical URLs, sitemap, robots and structured data | `agents/reports/SEO_AUDIT.md` | Source audit complete; live measurement pending |
 
 ## Sprint 1 — Code and reliability
 
 | ID | Priority | Owner | Task | Deliverable | Acceptance |
 |---|---|---|---|---|---|
-| MP-006 | P0 | Principal Engineer | Fix only confirmed P0/P1 defects from MP-004 | Small scoped code patch | Regression test added; existing CI passes |
+| MP-006 | P0 | Principal Engineer | Fix only confirmed P0/P1 defects from MP-004 | Small scoped code patch | Small patch, regression test, CI pass |
 | MP-007 | P0 | Security | Review Firestore rules and frontend authorization assumptions | Proposed rules diff + test matrix | No permission broadening; no production rule change without approval |
 | MP-008 | P1 | QA | Add automated smoke checks for public site and critical static routes | CI workflow/test scripts | Stable, deterministic, no production writes |
 | MP-009 | P1 | Principal Engineer | Improve mobile layout, accessibility and form error/empty/loading states | UI patch | Keyboard and mobile viewport checks documented |
@@ -49,8 +60,8 @@ Rule: all work is isolated from `main`; tasks move to verified only with evidenc
 - Open a draft PR to `main`; do not merge or deploy without human approval.
 
 ## First execution order
-1. MP-001 repository map.
-2. MP-002 threat model.
-3. MP-003 QA baseline.
-4. MP-004 defect register.
-5. Only then implement the highest-confidence P0/P1 fixes.
+1. MP-006 and MP-007 after tests and security review.
+2. MP-008 smoke checks.
+3. MP-011 lead data and privacy specification.
+4. MP-015/MP-016 runtime decision and isolated POC.
+5. Keep main, production data, account permissions and outbound customer messaging untouched.
