@@ -1,0 +1,67 @@
+name: M3ALEM-PRO Agent Readiness (safe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - agent-army-integration
+    paths:
+      - "agents/**"
+      - ".github/workflows/agent-readiness.yml"
+  schedule:
+    - cron: "30 7 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m3alem-agent-readiness
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate agent configuration and evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated development branch
+        uses: actions/checkout@v4
+      - name: Validate manifest and referenced documents
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest_path = Path("agents/agent-manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest.get("project") == "M3ALEM-PRO", "Unexpected project name"
+          assert manifest.get("branch") == "agent-army-integration", "Manifest branch mismatch"
+          assert isinstance(manifest.get("agents"), list) and manifest["agents"], "No agents declared"
+          assert isinstance(manifest.get("runtime_connected"), bool), "runtime_connected must be boolean"
+
+          paths = [manifest.get("training"), manifest.get("task_backlog"), manifest.get("tool_catalog")]
+          paths += manifest.get("reports", [])
+          missing = [p for p in paths if not p or not Path(p).is_file()]
+          if missing:
+              raise SystemExit("Missing referenced documents: " + ", ".join(missing))
+
+          print(f"Manifest valid; {len(manifest['agents'])} agent roles and {len(paths)} referenced documents found.")
+          print("Runtime connected:", manifest["runtime_connected"])
+          print("This workflow validates repository configuration only; it does not start AI agents.")
+          PY
+      - name: Check required baseline reports are non-empty
+        run: |
+          for file in agents/reports/REPOSITORY_MAP.md agents/reports/THREAT_MODEL.md agents/reports/QA_BASELINE.md agents/reports/DEFECT_REGISTER.md agents/reports/SEO_AUDIT.md; do
+            test -s "$file" || { echo "Missing or empty report: $file"; exit 1; }
+          done
+          echo "Required baseline reports are present."
+      - name: Publish truthful readiness summary
+        if: always()
+        run: |
+          {
+            echo "## M3ALEM-PRO agent readiness"
+            echo "- Repository configuration and evidence files were checked."
+            echo "- No production data, account permissions, or customer messages were changed."
+            echo "- This check does not mean an AI runtime is connected or agents are running."
+            echo "- Runtime status is recorded in agents/agent-manifest.json."
+          } >> "$GITHUB_STEP_SUMMARY"
