@@ -20,9 +20,9 @@ jobs:
           node-version: "22"
       - name: Check JavaScript syntax
         run: |
-          node --check scripts/fetch_leads.mjs
-          node --check scripts/prepare_outreach.mjs
-          node --check scripts/sync_leads_firestore.mjs
-          node --check scripts/validate_repo.mjs
+          for file in scripts/*.mjs; do
+            echo "Checking $file"
+            node --check "$file"
+          done
       - name: Validate repository configuration
         run: node scripts/validate_repo.mjs
