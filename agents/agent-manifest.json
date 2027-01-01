@@ -1,0 +1,47 @@
+{
+  "project": "M3ALEM-PRO",
+  "branch": "agent-army-integration",
+  "mode": "self-hosted-open-source-first",
+  "status": "scaffold-only",
+  "coordinator": {
+    "name": "CrewAI",
+    "role": "task orchestration and result synthesis"
+  },
+  "agents": [
+    {
+      "name": "OpenHands",
+      "role": "repository engineering",
+      "access": "dedicated feature branch only"
+    },
+    {
+      "name": "Browser Use",
+      "role": "read-only browser QA",
+      "access": "public site and approved test environment"
+    },
+    {
+      "name": "Skyvern",
+      "role": "fallback browser automation",
+      "access": "approved test workflows only"
+    },
+    {
+      "name": "Ollama",
+      "role": "local model runtime",
+      "access": "internal model endpoint"
+    },
+    {
+      "name": "GitHub Actions",
+      "role": "CI quality gate",
+      "access": "read-only checks on pull requests"
+    }
+  ],
+  "approval_required": [
+    "production deployment",
+    "account or permission changes",
+    "customer outreach",
+    "payments",
+    "deletions",
+    "database migrations"
+  ],
+  "secrets_policy": "Never commit secrets, tokens, cookies, passwords, or service-account files.",
+  "runtime_connected": false
+}
