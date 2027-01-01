@@ -2,29 +2,49 @@
   "project": "M3ALEM-PRO",
   "branch": "agent-army-integration",
   "mode": "self-hosted-open-source-first",
-  "status": "scaffold-only",
+  "status": "scaffold-and-tasking-ready",
   "coordinator": {
-    "name": "CrewAI",
-    "role": "task orchestration and result synthesis"
+    "name": "CrewAI (planned)",
+    "role": "task orchestration, dependency management, evidence review and result synthesis"
   },
   "agents": [
     {
-      "name": "OpenHands",
-      "role": "repository engineering",
-      "access": "dedicated feature branch only"
+      "name": "OpenHands (planned)",
+      "role": "principal repository engineer",
+      "access": "isolated feature branches only"
     },
     {
-      "name": "Browser Use",
+      "name": "Security Engineer (role)",
+      "role": "threat modeling, Firebase/Auth review, privacy and secret checks",
+      "access": "read-only first; proposed patches only"
+    },
+    {
+      "name": "QA Engineer (role)",
+      "role": "reproduction, regression tests, mobile and accessibility checks",
+      "access": "public site and approved test environment"
+    },
+    {
+      "name": "SEO Engineer (role)",
+      "role": "technical SEO, sitemap, metadata and structured data",
+      "access": "repository and public pages"
+    },
+    {
+      "name": "Growth/Lead Ops Engineer (role)",
+      "role": "lead pipeline, consent-aware workflows and KPI definitions",
+      "access": "synthetic/test data; no automatic customer outreach"
+    },
+    {
+      "name": "Browser Use (planned)",
       "role": "read-only browser QA",
       "access": "public site and approved test environment"
     },
     {
-      "name": "Skyvern",
-      "role": "fallback browser automation",
+      "name": "Skyvern (optional/planned)",
+      "role": "fallback browser automation for approved test workflows",
       "access": "approved test workflows only"
     },
     {
-      "name": "Ollama",
+      "name": "Ollama (planned)",
       "role": "local model runtime",
       "access": "internal model endpoint"
     },
@@ -33,6 +53,15 @@
       "role": "CI quality gate",
       "access": "read-only checks on pull requests"
     }
+  ],
+  "training": "agents/ELITE_TRAINING.md",
+  "task_backlog": "agents/TASK_BACKLOG.md",
+  "first_tasks": [
+    "MP-001",
+    "MP-002",
+    "MP-003",
+    "MP-004",
+    "MP-005"
   ],
   "approval_required": [
     "production deployment",
@@ -43,5 +72,6 @@
     "database migrations"
   ],
   "secrets_policy": "Never commit secrets, tokens, cookies, passwords, or service-account files.",
-  "runtime_connected": false
+  "runtime_connected": false,
+  "note": "Role assignments and training instructions are documented. External agent runtimes are not installed or connected by this repository commit."
 }
