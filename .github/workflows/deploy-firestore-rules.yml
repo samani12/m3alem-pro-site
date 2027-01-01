@@ -15,16 +15,42 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check Firebase service account secret
+      - name: Validate and prepare Firebase service account
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
-            echo "::error::Add FIREBASE_SERVICE_ACCOUNT_JSON in GitHub Actions secrets first."
-            exit 1
-          fi
-          echo "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "";
+          const candidates = [raw.trim()];
+          try {
+            const decoded = Buffer.from(raw.trim(), "base64").toString("utf8").trim();
+            if (decoded && decoded !== raw.trim()) candidates.push(decoded);
+          } catch {}
+          let credentials;
+          for (const candidate of candidates) {
+            try {
+              const parsed = JSON.parse(candidate);
+              if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                credentials = parsed;
+                break;
+              }
+            } catch {}
+          }
+          if (!credentials) {
+            console.error("FIREBASE_SERVICE_ACCOUNT_JSON is missing or is not valid raw/base64 JSON.");
+            process.exit(1);
+          }
+          if (credentials.project_id !== "gen-lang-client-0583328229" ||
+              !credentials.client_email || !credentials.private_key) {
+            console.error("Firebase service-account JSON is missing required fields or targets the wrong project.");
+            process.exit(1);
+          }
+          const path = process.env.RUNNER_TEMP + "/firebase-service-account.json";
+          fs.writeFileSync(path, JSON.stringify(credentials), { mode: 0o600 });
+          fs.appendFileSync(process.env.GITHUB_ENV, "GOOGLE_APPLICATION_CREDENTIALS=" + path + "\n");
+          console.log("Firebase service-account JSON validated; secret values were not printed.");
+          NODE
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
       - name: Deploy only Firestore rules

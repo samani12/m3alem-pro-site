@@ -187,7 +187,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     <header>
       <div class="brand">
         <h1>M3ALEM-PRO • Lead Center Marrakech</h1>
-        <p>زبائن حقيقيين وموثقين (Airbnb Conciergeries • Riads &amp; Booking • مطاعم ومقاهي)</p>
+        <p>فرص تجارية من مصادر عمومية • الرياضات والفنادق • المطاعم والمقاهي • التسيير العقاري</p>
       </div>
       <div class="lang-toggle">
         <button id="btn-darija" class="active" onclick="setLang('darija')">رسالة بالدارجة</button>
@@ -247,7 +247,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
         <button class="filter-btn" onclick="setFilter('Immobilier', this)">عقار وتسيير</button>
       </div>
       <div class="search-box">
-        <input type="text" id="searchInput" placeholder="قلب بالاسم ولا الحي..." oninput="render()" />
+        <input type="text" id="searchInput" placeholder="قلب بالاسم، الحي، الهاتف أو البريد..." oninput="render()" />
         <button class="btn-primary" onclick="openModal()">+ زيد زبون جديد</button>
       </div>
     </div>
@@ -255,7 +255,7 @@ body:not(.m3-authenticated) .container,body:not(.m3-authenticated) #addModal,bod
     <div class="grid" id="leadsGrid"></div>
 
     <div class="note">
-      <strong>ملاحظة مهنية:</strong> كل الأرقام والمواقع أسفله مأخوذة من صفحات عمومية موثقة بتاريخ 27 دجنبر 2026. استعمل زر <strong>WhatsApp (wa.me)</strong> باش تراجع الرسالة وتصيفطها بنفسك (بدون إرسال عشوائي جماعي). رقم M3ALEM-PRO المعتمد فالمسودات: <span dir="ltr">+212 632-280240</span> (بدّلو إلى بغيتي).
+      <strong>ملاحظة مهمة:</strong> البيانات كتجي من مصادر عمومية، وماشي كل رقم متحقق منه أو مسجل فواتساب. راجع المصدر والرقم قبل التواصل. رسائل WhatsApp كتتحل للمراجعة والإرسال اليدوي فقط؛ النظام ما كيرسلش رسائل تلقائياً.
     </div>
   </div>
 
@@ -432,7 +432,8 @@ https://samani12.github.io/m3alem-pro-site/`;
       const statuses = getStatuses();
       const filtered = getLeads().filter(l => {
         const matchCat = filter === 'all' || l.category === filter;
-        const matchQ = !q || l.name.toLowerCase().includes(q) || l.location.toLowerCase().includes(q) || l.service.toLowerCase().includes(q);
+        const searchable = [l.name, l.location, l.service, l.phone, l.email, l.category].map(v => String(v || '').toLowerCase()).join(' ');
+        const matchQ = !q || searchable.includes(q);
         return matchCat && matchQ;
       });
 
@@ -451,8 +452,11 @@ https://samani12.github.io/m3alem-pro-site/`;
               <span class="badge ${l.priority === 'High' ? 'badge-high' : 'badge-med'}">${l.priority}</span>
             </div>
             <div class="meta">
-              <div>📞 <span dir="ltr">${escapeHtml(l.phone)}</span> ${l.isMobile ? '(Mobile/WhatsApp possible)' : '(Fixe)'}</div>
-                            <div>🔗 <a href="${escapeHtml(/^https?:\/\//i.test(l.source || '') ? l.source : '#')}" target="_blank" rel="noopener">المصدر / Google Maps</a></div>
+              <div>📞 <span dir="ltr">${escapeHtml(l.phone || 'غير متوفر')}</span> ${l.isMobile ? '(موبايل؛ واتساب غير مؤكد)' : '(هاتف ثابت أو غير محدد)'}</div>
+              ${l.email ? `<div>✉️ <a href="mailto:${escapeHtml(l.email)}">${escapeHtml(l.email)}</a></div>` : ''}
+              ${l.openingHours ? `<div>🕒 ${escapeHtml(l.openingHours)}</div>` : ''}
+              <div>🔎 المصدر: <a href="${escapeHtml(/^https?:\/\//i.test(l.source || '') ? l.source : '#')}" target="_blank" rel="noopener">فتح المصدر</a></div>
+              <div>🛡️ الهاتف: ${l.phoneVerified ? 'متحقق منه' : 'غير متحقق منه'} • WhatsApp: ${l.whatsappVerified ? 'متحقق منه' : 'غير مؤكد'}</div>
             </div>
             <div class="service-tag">${escapeHtml(l.service)}</div>
             <div class="msg-preview">${escapeHtml(msg)}</div>
@@ -553,8 +557,8 @@ https://samani12.github.io/m3alem-pro-site/`;
 
     function exportLeadsCsv() {
       const leads = getLeads();
-      const headers = ["Nom","Catégorie","Adresse","Téléphone","Priorité","Statut","Service","Source"];
-      const rows = leads.map(l => [l.name,l.category,l.location,l.phone,l.priority,l.status || "new",l.service,l.source]);
+      const headers = ["Nom","Catégorie","Adresse","Téléphone","Email","Priorité","Statut","Service","Source","Téléphone vérifié","WhatsApp vérifié"];
+      const rows = leads.map(l => [l.name,l.category,l.location,l.phone,l.email,l.priority,l.status || "new",l.service,l.source,l.phoneVerified ? "Oui" : "Non",l.whatsappVerified ? "Oui" : "Non"]);
       const csv = [headers,...rows].map(row => row.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(";")).join("\r\n");
       const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
       const url = URL.createObjectURL(blob);

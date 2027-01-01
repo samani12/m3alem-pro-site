@@ -12,7 +12,11 @@ const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
-const QUERY = '[out:json][timeout:60];(nwr["phone"](' + BBOX + ');nwr["contact:phone"](' + BBOX + '););out center tags;';
+const QUERY = '[out:json][timeout:90];(' +
+  'nwr["phone"](' + BBOX + ');' +
+  'nwr["contact:phone"](' + BBOX + ');' +
+  'nwr["contact:mobile"](' + BBOX + ');' +
+  ');out center tags;';
 
 function normalizeMoroccanPhone(raw = "") {
   let digits = String(raw).replace(/\D/g, "");
@@ -24,15 +28,16 @@ function normalizeMoroccanPhone(raw = "") {
 }
 
 function categoryFor(tags = {}) {
-  const tourism = tags.tourism || "";
-  const amenity = tags.amenity || "";
-  const office = tags.office || "";
-  const shop = tags.shop || "";
-  if (["hotel", "guest_house", "hostel", "motel", "apartment"].includes(tourism)) return "Riad";
-  if (["restaurant", "cafe"].includes(amenity)) return "Restaurant";
-  if (["property_management", "travel_agent"].includes(office) || amenity === "travel_agent") return "Conciergerie";
-  if (["estate_agent", "real_estate"].includes(office) ||
+  const tourism = String(tags.tourism || "").toLowerCase();
+  const amenity = String(tags.amenity || "").toLowerCase();
+  const office = String(tags.office || "").toLowerCase();
+  const shop = String(tags.shop || "").toLowerCase();
+  const craft = String(tags.craft || "").toLowerCase();
+  if (["hotel", "guest_house", "hostel", "motel", "apartment", "alpine_hut"].includes(tourism)) return "Riad";
+  if (["restaurant", "cafe", "fast_food", "food_court", "bar", "pub"].includes(amenity)) return "Restaurant";
+  if (["property_management", "travel_agent", "estate_agent", "real_estate"].includes(office) ||
       ["estate_agent", "real_estate"].includes(shop)) return "Immobilier";
+  if (["concierge", "property_management"].includes(craft) || amenity === "travel_agent") return "Conciergerie";
   return "";
 }
 
@@ -87,7 +92,7 @@ async function main() {
     const category = categoryFor(tags);
     const name = String(tags.name || tags["name:fr"] || "").trim();
     if (!category || !name) continue;
-    const phone = normalizeMoroccanPhone(tags["contact:phone"] || tags.phone || "");
+    const phone = normalizeMoroccanPhone(tags["contact:phone"] || tags["contact:mobile"] || tags.phone || "");
     if (!phone) continue;
 
     const id = "osm-" + element.type + "-" + element.id;
@@ -105,6 +110,8 @@ async function main() {
       wa: phone.wa,
       isMobile: phone.isMobile,
       website: tags.website || tags["contact:website"] || "",
+      email: tags.email || tags["contact:email"] || "",
+      openingHours: tags.opening_hours || "",
       source: "https://www.openstreetmap.org/" + element.type + "/" + element.id,
       sourceProvider: "OpenStreetMap",
       service: category === "Conciergerie"
