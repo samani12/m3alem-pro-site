@@ -23,7 +23,7 @@ Scope: shortlist for the secure agent platform; catalog is not proof of installa
 | Observability | Structured logs + GitHub Actions summaries first | OpenTelemetry and Sentry after persistent runtime exists | No runtime to monitor yet |
 | Browser profile | Separate test profile with no private account sessions | Production profile only after explicit scoped approval | Keep Meta/Google private accounts isolated |
 
-## Explicitly not selected for first deployment
+## Updated research corrections (2027-01-01)\n- OpenHands: use the maintained Agent Canvas / Docker sandbox path; do not build on the legacy CLI.\n- AutoGen: archived by Microsoft on 2026-11-20; excluded for new production work. Evaluate Microsoft Agent Framework only if a Microsoft-centric runtime is desired.\n- n8n: Community self-hosting uses the Sustainable Use License; customer-configurable workflow editor/API/MCP or hosted/white-label service can require a commercial license. This is material to any future SaaS resale.\n- LangGraph is the stronger candidate when durable state and explicit human approval checkpoints are required; start with deterministic GitHub Actions first.\n\n## Explicitly not selected for first deployment
 - Dify, Flowise, Langflow: overlapping visual AI workflow products; choose one only if non-developers need a visual builder.
 - Skyvern + Browser Use + Stagehand together: overlapping browser automation; keep Playwright + one agent.
 - Qdrant plus pgvector: duplicate vector stores; add neither until a retrieval use case is proven.
