@@ -60,6 +60,35 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: wrangler d1 execute m3alem-pro-meta --remote --file=meta-bridge/schema.sql --config meta-bridge/wrangler.toml
 
+      - name: Configure WhatsApp and Firebase Worker secrets (when provided)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+          WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+        run: |
+          set -euo pipefail
+          VALUES=( "$META_APP_SECRET" "$WHATSAPP_VERIFY_TOKEN" "$WHATSAPP_ACCESS_TOKEN" "$WHATSAPP_PHONE_NUMBER_ID" "$FIREBASE_WEB_API_KEY" )
+          COUNT=0
+          for VALUE in "${VALUES[@]}"; do [ -n "$VALUE" ] && COUNT=$((COUNT + 1)); done
+          if [ "$COUNT" -ne 0 ] && [ "$COUNT" -ne 5 ]; then
+            echo "::error::Provide all five application secrets together, or leave all five unset."
+            exit 1
+          fi
+          if [ "$COUNT" -eq 5 ]; then
+            printf '%s' "$META_APP_SECRET" | wrangler secret put META_APP_SECRET --config meta-bridge/wrangler.toml >/dev/null
+            printf '%s' "$WHATSAPP_VERIFY_TOKEN" | wrangler secret put WHATSAPP_VERIFY_TOKEN --config meta-bridge/wrangler.toml >/dev/null
+            printf '%s' "$WHATSAPP_ACCESS_TOKEN" | wrangler secret put WHATSAPP_ACCESS_TOKEN --config meta-bridge/wrangler.toml >/dev/null
+            printf '%s' "$WHATSAPP_PHONE_NUMBER_ID" | wrangler secret put WHATSAPP_PHONE_NUMBER_ID --config meta-bridge/wrangler.toml >/dev/null
+            printf '%s' "$FIREBASE_WEB_API_KEY" | wrangler secret put FIREBASE_WEB_API_KEY --config meta-bridge/wrangler.toml >/dev/null
+            echo "Application secrets configured."
+          else
+            echo "Application secrets are not configured; deploying a safe, non-connected Worker."
+          fi
+
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
