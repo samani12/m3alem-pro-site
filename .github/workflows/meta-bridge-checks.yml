@@ -1,0 +1,31 @@
+name: M3ALEM-PRO Meta Bridge checks
+
+on:
+  push:
+    paths:
+      - "meta-bridge/**"
+      - ".github/workflows/meta-bridge-checks.yml"
+      - ".github/workflows/deploy-meta-bridge.yml"
+  pull_request:
+    paths:
+      - "meta-bridge/**"
+      - ".github/workflows/meta-bridge-checks.yml"
+      - ".github/workflows/deploy-meta-bridge.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: meta-bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run webhook and authorization tests
+        run: npm test
