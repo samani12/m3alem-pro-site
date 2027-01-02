@@ -10,11 +10,21 @@ A minimal Cloudflare Worker backend for the existing Meta app. It keeps Meta cre
 - Single-recipient text reply endpoint, restricted to the WhatsApp 24-hour customer-service window.
 - No bulk messaging, ads, third-party access, or automatic outbound marketing.
 
-## Required Cloudflare setup (not performed by this repository change)
-1. Create a Cloudflare Worker named `m3alem-pro-meta-bridge` and a D1 database named `m3alem-pro-meta` on the owner's Cloudflare account.
-2. Replace `database_id` in `wrangler.toml` with the real D1 ID, then run `wrangler d1 execute m3alem-pro-meta --file=schema.sql`.
-3. Set secrets with `wrangler secret put`: `META_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `FIREBASE_WEB_API_KEY`.
-4. Deploy with `wrangler deploy`. Do not put secrets in GitHub or the browser.
+## Deployment
+The repository includes a guarded manual GitHub Actions workflow at `.github/workflows/deploy-meta-bridge.yml`. It finds or creates the D1 database, applies `schema.sql`, configures Worker secrets when supplied, and deploys the Worker. It does not change DNS or billing.
+
+Add these repository Actions secrets under Settings → Secrets and variables → Actions:
+- `CLOUDFLARE_API_TOKEN`: a scoped API token with Account D1 Edit and Workers Scripts Edit permissions for this account.
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID (not a password or API token).
+
+For a fully connected WhatsApp bridge, also add all five application secrets:
+- `META_APP_SECRET`
+- `WHATSAPP_VERIFY_TOKEN`
+- `WHATSAPP_ACCESS_TOKEN`
+- `WHATSAPP_PHONE_NUMBER_ID`
+- `FIREBASE_WEB_API_KEY`
+
+The workflow refuses a partial set of application secrets. If none are supplied, it can deploy a safe Worker shell, but WhatsApp/Firebase features remain unavailable. Run the workflow manually from GitHub Actions → Deploy M3ALEM-PRO Meta Bridge → Run workflow. Never put secret values in source code, issues, or chat.
 5. In Meta Developers → WhatsApp → Configuration, set Callback URL to `https://<worker-subdomain>.workers.dev/webhooks/whatsapp`, Verify Token to the exact `WHATSAPP_VERIFY_TOKEN`, then subscribe to the `messages` webhook field.
 6. Use the real phone-number ID for the existing Morocco WhatsApp number, not the Meta sample test number. Generate an appropriate owner-controlled token for that WABA; never paste it into chat.
 7. Test webhook verification and one inbound message before adding the endpoint to the Command Center.
