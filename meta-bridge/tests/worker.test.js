@@ -82,7 +82,7 @@ test("valid signed webhook stores each inbound message once", async () => {
   assert.equal(inserted[0].values[0], "wamid.test-1");
   assert.equal(inserted[0].values[1], "212632280240");
   assert.equal(inserted[0].values[2], "Client test");
-  assert.equal(inserted[0].values[5], "Bonjour");
+  assert.equal(inserted[0].values[4], "Bonjour");
 });
 
 test("owner API accepts only a verified owner Firebase identity", async () => {
