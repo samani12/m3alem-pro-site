@@ -5,6 +5,8 @@ on:
     paths:
       - "meta-bridge/**"
       - ".github/workflows/meta-bridge-checks.yml"
+      - ".github/workflows/deploy-meta-bridge.yml"
+      - ".github/workflows/deploy-meta-bridge.yml"
   pull_request:
     paths:
       - "meta-bridge/**"
